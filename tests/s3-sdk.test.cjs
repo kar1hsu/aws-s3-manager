@@ -152,3 +152,27 @@ test('presigned preview and download preserve special keys, MIME, disposition an
     assert.equal(requests.length, 0)
   } finally { client.destroy() }
 })
+
+
+test('temporary share links sign every supported expiry for AWS and custom endpoints, independently of CDN', async () => {
+  for (const endpoint of ['', 'https://s3.example.test/gateway']) {
+    const { client, requests } = fixtureClient(() => { throw new Error('Signing must not make a request') }, {
+      endpoint, baseUrls: ['https://cdn.example.test']
+    })
+    try {
+      for (const expiresIn of [300, 900, 3600, 86400, 604800]) {
+        const url = new URL(await getSignedObjectUrl(client, {
+          Bucket: 'private-assets', Key: '图片/photo #1.webp',
+          ResponseContentType: 'image/webp', ResponseContentDisposition: 'inline'
+        }, expiresIn))
+        assert.equal(url.hostname, endpoint ? 's3.example.test' : 's3.us-east-1.amazonaws.com')
+        assert.equal(decodeURIComponent(url.pathname), `${endpoint ? '/gateway' : ''}/private-assets/图片/photo #1.webp`)
+        assert.equal(url.searchParams.get('X-Amz-Expires'), String(expiresIn))
+        assert.equal(url.searchParams.get('response-content-type'), 'image/webp')
+        assert.equal(url.searchParams.get('response-content-disposition'), 'inline')
+        assert.ok(url.searchParams.has('X-Amz-Signature'))
+      }
+      assert.equal(requests.length, 0)
+    } finally { client.destroy() }
+  }
+})
