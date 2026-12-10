@@ -36,7 +36,7 @@ export default {
 </script>
 
 <style scoped>
-.app-sidebar { width: 184px; flex: 0 0 184px; height: 100%; display: flex; flex-direction: column; padding: 18px 10px 12px; background: var(--sidebar); color: var(--sidebar-text); }
+.app-sidebar { width: var(--sidebar-width, 184px); flex: 0 0 var(--sidebar-width, 184px); height: 100%; display: flex; flex-direction: column; padding: 18px 10px 12px; background: var(--sidebar); color: var(--sidebar-text); }
 .sidebar-brand { display: flex; align-items: center; gap: 9px; padding: 0 8px; margin-bottom: 31px; }
 .app-icon { width: 30px; height: 30px; object-fit: contain; }
 .sidebar-brand strong { color: #eeeef0; font-size: 14px; font-weight: 600; }
@@ -50,5 +50,4 @@ export default {
 .sidebar-help { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px; border: 0; background: transparent; color: #a2a9b3; text-align: left; font-size: 12px; }
 .sidebar-help:hover { color: #eeeef0; }
 .version { margin-left: auto; color: #858e9b; font: 10px var(--font-mono); }
-@media (max-width: 1060px) { .app-sidebar { width: 172px; flex-basis: 172px; } }
 </style>

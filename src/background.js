@@ -127,7 +127,9 @@ async function createWindow() {
       height: 800,
       minWidth: 900,
       minHeight: 700,
-      backgroundColor: '#f6f7f9',
+      backgroundColor: '#fafaf8',
+      // macOS 原生窗口按钮保留，标题栏背景交由页面与两侧区域统一。
+      ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 12, y: 10 } } : {}),
       webPreferences: {
         preload: path.join(__dirname, 'preload.js'),
         nodeIntegration: false,
