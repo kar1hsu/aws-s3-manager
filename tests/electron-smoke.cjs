@@ -153,6 +153,64 @@ app.whenReady().then(async () => {
   await evaluate(async () => {
     const { find, assert, waitFor } = window.__smoke
     const vm = find('FileList')
+    window.__smoke.step = 'temporary link expiry selection'
+    document.querySelector('[aria-label="复制文件链接"]').click()
+    await waitFor(() => window.__smoke.clipboard === 'https://cdn.example.com/image/game/background.jpg')
+    const openShare = async () => {
+      await waitFor(() => !vm.loading && document.querySelector('[aria-label="更多文件操作"]'))
+      document.querySelector('[aria-label="更多文件操作"]').click()
+      await waitFor(() => [...document.querySelectorAll('.el-dropdown-menu__item')].some(item => item.offsetParent && item.textContent.includes('复制临时链接')))
+      ;[...document.querySelectorAll('.el-dropdown-menu__item')].find(item => item.offsetParent && item.textContent.includes('复制临时链接')).click()
+      await waitFor(() => vm.temporaryLinkVisible && document.querySelector('.temporary-link-dialog .el-select__wrapper'))
+    }
+    window.__smoke.openShare = openShare
+    await openShare()
+    assert(vm.temporaryLinkExpiresIn === 900, 'temporary links must default to 15 minutes')
+    ;[...document.querySelectorAll('.temporary-link-dialog .el-button')].find(item => item.textContent.includes('取消')).click()
+    await waitFor(() => !vm.temporaryLinkVisible)
+    assert(window.__smoke.clipboard === 'https://cdn.example.com/image/game/background.jpg', 'cancel must not overwrite clipboard')
+    await openShare()
+    document.querySelector('.temporary-link-dialog .el-select__wrapper').click()
+    await waitFor(() => [...document.querySelectorAll('.el-select-dropdown__item')].some(item => item.offsetParent && item.textContent.trim() === '24 小时'))
+    const options = [...document.querySelectorAll('.el-select-dropdown__item')].filter(item => item.offsetParent)
+    assert(JSON.stringify(options.map(item => item.textContent.trim())) === JSON.stringify(['5 分钟', '15 分钟', '1 小时', '24 小时', '7 天']), 'expiry choices missing')
+    options.find(item => item.textContent.trim() === '24 小时').click()
+    await waitFor(() => vm.temporaryLinkExpiresIn === 86400)
+  })
+  await screenshot('10-temporary-link')
+  win.setSize(900, 700)
+  await screenshot('11-temporary-link-compact')
+  win.setSize(1200, 800)
+  await evaluate(async () => {
+    const { root, find, assert, waitFor, openShare } = window.__smoke
+    const vm = find('FileList')
+    document.querySelector('.temporary-link-dialog .el-button--primary').click()
+    await waitFor(() => !vm.temporaryLinkVisible && !vm.copyingTemporaryLink)
+    let url = new URL(window.__smoke.clipboard)
+    assert(url.hostname === 's3.us-east-1.amazonaws.com', 'temporary URL must use the API host rather than CDN')
+    assert(url.pathname === '/demo-assets/image/game/background.jpg', 'temporary URL key mismatch')
+    assert(url.searchParams.get('X-Amz-Expires') === '86400' && url.searchParams.has('X-Amz-Signature'), 'selected duration was not signed')
+    assert(url.searchParams.get('response-content-type') === 'image/jpeg' && url.searchParams.get('response-content-disposition') === 'inline', 'temporary URL must open an image inline')
+    root.$store.getters.activeProfile.endpoint = 'https://s3.example.test/gateway'
+    root.$store.commit('initS3Instance')
+    await vm.$nextTick()
+    await waitFor(() => !vm.loading && document.querySelector('[aria-label="复制文件链接"]'))
+    await openShare()
+    document.querySelector('.temporary-link-dialog .el-button--primary').click()
+    await waitFor(() => !vm.temporaryLinkVisible && !vm.copyingTemporaryLink)
+    url = new URL(window.__smoke.clipboard)
+    assert(url.hostname === 's3.example.test' && url.pathname === '/gateway/demo-assets/image/game/background.jpg', 'temporary URL lost the custom endpoint or path style')
+    assert(url.searchParams.get('X-Amz-Expires') === '900', 'default duration was not signed')
+    root.$store.getters.activeProfile.endpoint = ''
+    root.$store.commit('initS3Instance')
+    await vm.$nextTick()
+    await waitFor(() => !vm.loading && document.querySelector('[aria-label="复制文件链接"]'))
+    document.querySelector('[aria-label="复制文件链接"]').click()
+    await waitFor(() => window.__smoke.clipboard === 'https://cdn.example.com/image/game/background.jpg')
+  })
+  await evaluate(async () => {
+    const { find, assert, waitFor } = window.__smoke
+    const vm = find('FileList')
     window.__smoke.step = 'file action menu'
     document.querySelector('[aria-label="更多文件操作"]').click()
     await waitFor(() => [...document.querySelectorAll('.el-dropdown-menu__item')].some(item => item.offsetParent && item.textContent.includes('复制对象 Key')))
@@ -359,7 +417,7 @@ app.whenReady().then(async () => {
   if (!savedConfigurations.some(config => config.profiles.some(profile => profile.name === '已更新配置'))) throw new Error('No updated configuration reached the isolated IPC handler')
   if (!signedPreviews.some(url => url.searchParams.get('response-content-type') === 'image/jpeg' && url.searchParams.get('X-Amz-Expires') === '300' && url.searchParams.has('X-Amz-Signature'))) throw new Error('Image preview did not use a real v3 inline signed URL')
   if (errors.length) throw new Error(errors.join('\n'))
-  console.log('PASS: Sandboxed Electron without Node globals, real SDK v3 upload/signing, filtering, preview, picker/removal, upload locking/retry, links, folder restoration, unsaved-settings guard, searchable profile switching, IPC save failure/retry, sidebar cleanup and compact layouts.')
+  console.log('PASS: Sandboxed Electron without Node globals, real SDK v3 upload/signing, filtering, preview, picker/removal, upload locking/retry, ordinary links, temporary link expiry/cancel/custom endpoint, folder restoration, unsaved-settings guard, searchable profile switching, IPC save failure/retry, sidebar cleanup and compact layouts.')
   console.log('Screenshots: ' + output)
   clearTimeout(timeout)
   app.exit(0)

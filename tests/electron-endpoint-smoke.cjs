@@ -27,6 +27,7 @@ let signedHead = false
 let signedList = false
 let signedUpload = false
 let signedDownload = false
+let signedTemporaryLink = false
 
 function testConfig() {
   if (!live) return { endpoint: 'https://endpoint.example.test/gateway', region: 'us-east-1', bucketName: 'app-storage', accessKeyId: 'endpoint-fixture-key', secretAccessKey: 'endpoint-fixture-secret' }
@@ -47,7 +48,7 @@ function testConfig() {
   }
   ensure(Object.values(config).every(Boolean), 'test environment is incomplete')
   // Live mode is deliberately scoped to the endpoint/bucket authorized for this task.
-  ensure(config.endpoint.replace(/\/+$/, '') === 'https://s3.ravioncore.dev' && config.bucketName === 'app-storage' && config.region === 'us-east-1', 'unexpected live test target')
+  ensure(config.endpoint.replace(/\/+$/, '') === 'https://s3.ravioncore.dev' && ['app-storage', 'private-assets', 'public-assets'].includes(config.bucketName) && config.region === 'us-east-1', 'unexpected live test target')
   return config
 }
 
@@ -105,8 +106,8 @@ if (!phase) {
       ensure((fs.statSync(configFile).mode & 0o777) === 0o600, 'configuration file permissions')
       step = 'fresh process restart'
       const restarted = await runChild('restart')
-      console.log(JSON.stringify({ ok: true, mode: live ? 'live-silo' : 'isolated-fixture', bundle, output, objectKey, sha256: checksum(bytes), first, restarted,
-        checks: 'settings input, HeadBucket, persistence, list/upload/download bytes, fresh Electron restart, legacy AWS fixture, empty saved credential inputs and accessibility tree' }))
+      console.log(JSON.stringify({ ok: true, mode: live ? 'live-silo' : 'isolated-fixture', bucket: config.bucketName, bundle, output, objectKey, sha256: checksum(bytes), first, restarted,
+        checks: 'settings input, HeadBucket, persistence, list/upload/download bytes, temporary link expiry and fetched bytes, ordinary URL behavior, fresh Electron restart, legacy AWS fixture, empty saved credential inputs and accessibility tree' }))
       finish()
     } catch (error) {
       // runChild errors contain only one of the fixed step labels below.
@@ -141,7 +142,11 @@ if (!phase) {
           return new Response(null, { status: authorized ? 200 : 403, headers: { ETag: '"fixture"' } })
         }
         if (request.method === 'GET' && url.pathname === objectPath) {
-          signedDownload = !!url.searchParams.get('X-Amz-Signature') && url.searchParams.get('X-Amz-Expires') === '300'
+          const signed = !!url.searchParams.get('X-Amz-Signature')
+          const expiry = url.searchParams.get('X-Amz-Expires')
+          if (!signed || !['300', '3600'].includes(expiry)) return new Response('Forbidden', { status: 403 })
+          signedDownload ||= expiry === '300'
+          signedTemporaryLink ||= expiry === '3600'
           return new Response(fs.readFileSync(path.join(output, 'uploaded.bin')), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="endpoint-test.txt"' } })
         }
         return new Response('Unexpected request', { status: 400 })
@@ -263,6 +268,38 @@ if (!phase) {
         }, objectKey)
         await downloadFinished
         ensure(checksum(fs.readFileSync(downloaded)) === checksum(bytes), 'download bytes differ')
+        step = 'copy temporary link and fetch bytes'
+        const sharedUrl = await evaluate(async data => {
+          const { find, ensure } = window.endpointTest
+          let copied = ''
+          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async value => { copied = value } } })
+          const vm = find('FileList')
+          vm.openTemporaryLink(vm.allRows.find(row => row.Key === data.key))
+          vm.temporaryLinkExpiresIn = 3600
+          await vm.copyTemporaryLink()
+          ensure(!vm.temporaryLinkVisible && !!copied, 'temporary link copy failed')
+          const url = new URL(copied)
+          ensure(url.origin === new URL(data.endpoint).origin && url.searchParams.get('X-Amz-Expires') === '3600' && url.searchParams.has('X-Amz-Signature'), 'temporary link parameters differ')
+          const response = await fetch(copied)
+          ensure(response.ok, 'temporary link fetch failed')
+          const received = [...new Uint8Array(await response.arrayBuffer())]
+          ensure(JSON.stringify(received) === JSON.stringify(data.bytes), 'temporary link bytes differ')
+          await vm.copyLink(vm.allRows.find(row => row.Key === data.key))
+          ensure(copied.startsWith('https://public.example.test/') && !new URL(copied).search, 'ordinary link changed')
+          return url.href
+        }, { key: objectKey, endpoint: config.endpoint, bytes: [...bytes] })
+        if (live && ['private-assets', 'public-assets'].includes(config.bucketName)) {
+          step = 'ordinary URL access matches bucket visibility'
+          const unsigned = new URL(sharedUrl)
+          unsigned.search = ''
+          const response = await fetch(unsigned)
+          if (config.bucketName === 'private-assets') {
+            ensure([401, 403, 404].includes(response.status), 'private object allowed unsigned access')
+            await response.body?.cancel()
+          } else {
+            ensure(response.ok && checksum(Buffer.from(await response.arrayBuffer())) === checksum(bytes), 'public object ordinary URL failed')
+          }
+        }
         step = 'saved credential DOM and accessibility'
         await evaluate(async () => {
           const { root, find, waitFor, ensure } = window.endpointTest
@@ -318,7 +355,7 @@ if (!phase) {
         ensure(blockedCount === 0, 'unexpected external request')
         ensure(consoleErrors === 0, 'unexpected application errors')
         if (!live) {
-          ensure(signedHead && signedList && signedDownload, 'signed requests missing')
+          ensure(signedHead && signedList && signedDownload && signedTemporaryLink, 'signed requests missing')
           if (phase === 'save') ensure(signedUpload && checksum(fs.readFileSync(path.join(output, 'uploaded.bin'))) === checksum(bytes), 'upload bytes or signature differ')
         }
         step = 'complete'

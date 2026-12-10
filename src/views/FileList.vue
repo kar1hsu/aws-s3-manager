@@ -45,6 +45,7 @@
         @preview="previewFile"
         @download="handleDownload"
         @copy-link="copyLink"
+        @copy-temporary-link="openTemporaryLink"
         @copy-key="copyKey"
         @delete="handleDelete"
         @copy-selected="copySelectedLinks"
@@ -75,6 +76,22 @@
       @copy-link="copyLink"
       @download="handleDownload"
     />
+
+    <el-dialog v-model="temporaryLinkVisible" title="复制临时链接" width="min(420px, 90%)" class="temporary-link-dialog" append-to-body>
+      <p class="temporary-link-file">{{ temporaryLinkRow ? getDisplayName(temporaryLinkRow) : '' }}</p>
+      <el-form label-position="top">
+        <el-form-item label="有效期">
+          <el-select v-model="temporaryLinkExpiresIn" aria-label="临时链接有效期" :disabled="copyingTemporaryLink" style="width: 100%">
+            <el-option v-for="duration in temporaryLinkDurations" :key="duration.value" :label="duration.label" :value="duration.value" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <p class="temporary-link-note">持有链接的人可在有效期内访问此文件，请仅分享给可信的人。</p>
+      <template #footer>
+        <el-button @click="temporaryLinkVisible = false">取消</el-button>
+        <el-button type="primary" :loading="copyingTemporaryLink" @click="copyTemporaryLink">复制临时链接</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="showCreateFolderDialog" title="新建文件夹" width="420px" append-to-body @opened="focusFolderName">
       <p class="folder-location">创建位置 <span>{{ currentPath.length ? '/' + currentPath.join('/') + '/' : '/' }}</span></p>
@@ -131,7 +148,19 @@ export default {
       requestId: 0,
       previewVisible: false,
       previewRow: null,
-      previewUrl: ''
+      previewUrl: '',
+      temporaryLinkVisible: false,
+      temporaryLinkRow: null,
+      temporaryLinkExpiresIn: 900,
+      copyingTemporaryLink: false,
+      temporaryLinkRequestId: 0,
+      temporaryLinkDurations: [
+        { label: '5 分钟', value: 300 },
+        { label: '15 分钟', value: 900 },
+        { label: '1 小时', value: 3600 },
+        { label: '24 小时', value: 86400 },
+        { label: '7 天', value: 604800 }
+      ]
     }
   },
   computed: {
@@ -193,7 +222,12 @@ export default {
       this.clearSelection()
     },
     '$route.query.path'() { this.syncDirectory() },
+    temporaryLinkVisible(visible) {
+      if (!visible) this.resetTemporaryLink()
+    },
     s3Instance() {
+      this.temporaryLinkVisible = false
+      this.resetTemporaryLink()
       this.previewVisible = false
       this.resetPreview()
       this.searchMode = false
@@ -208,6 +242,7 @@ export default {
     this.syncDirectory()
   },
   beforeUnmount() {
+    this.resetTemporaryLink()
     this.requestId++
     this.resetPreview()
   },
@@ -406,6 +441,50 @@ export default {
         }
       }
     },
+    openTemporaryLink(file) {
+      if (this.isDirectory(file)) return
+      this.resetTemporaryLink()
+      this.temporaryLinkRow = file
+      this.temporaryLinkExpiresIn = 900
+      this.temporaryLinkVisible = true
+    },
+    resetTemporaryLink() {
+      this.temporaryLinkRequestId++
+      this.temporaryLinkRow = null
+      this.copyingTemporaryLink = false
+    },
+    async copyTemporaryLink() {
+      if (this.copyingTemporaryLink || !this.temporaryLinkVisible || !this.temporaryLinkRow) return
+      const duration = this.temporaryLinkDurations.find(item => item.value === this.temporaryLinkExpiresIn)
+      if (!duration) {
+        this.$message.warning('请选择有效期')
+        return
+      }
+      const s3 = this.s3
+      const bucket = this.awsConfig.bucketName
+      const file = this.temporaryLinkRow
+      const requestId = ++this.temporaryLinkRequestId
+      const isCurrent = () => requestId === this.temporaryLinkRequestId && this.temporaryLinkVisible &&
+        this.temporaryLinkRow === file && this.s3 === s3 && this.awsConfig.bucketName === bucket
+      this.copyingTemporaryLink = true
+      try {
+        const url = await getSignedObjectUrl(s3, {
+          Bucket: bucket,
+          Key: file.Key,
+          ResponseContentType: resolveS3ContentType(null, file.Key),
+          ResponseContentDisposition: 'inline'
+        }, duration.value)
+        if (!isCurrent()) return
+        await copyToClipboard(url)
+        if (!isCurrent()) return
+        this.temporaryLinkVisible = false
+        this.$message.success(`已复制临时链接，有效期 ${duration.label}`)
+      } catch (e) {
+        if (isCurrent()) this.$message.error('复制临时链接失败，请重试')
+      } finally {
+        if (requestId === this.temporaryLinkRequestId) this.copyingTemporaryLink = false
+      }
+    },
     async copyLink(file) {
       try {
         await copyToClipboard(buildObjectUrl(this.awsConfig, file.Key))
@@ -547,6 +626,8 @@ export default {
 .page-files { padding-bottom: 24px; }
 .files-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .alert-truncated { width: auto; margin: 12px 16px 0; }
+.temporary-link-file { margin: 0 0 20px; color: var(--text); font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.temporary-link-note { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.7; }
 .folder-location { margin: 0 0 20px; color: var(--text-secondary); font-size: 12px; }
 .folder-location span { margin-left: 8px; color: var(--text); font-family: var(--font-mono); overflow-wrap: anywhere; }
 </style>

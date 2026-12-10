@@ -306,6 +306,124 @@ test('preview uses inline image MIME even for old object metadata; stale preview
   assert.equal(vm.previewUrl, '')
 })
 
+function mockClipboard(t, writeText) {
+  for (const [name, value] of Object.entries({
+    navigator: { clipboard: { writeText } },
+    window: { isSecureContext: true },
+    document: {
+      createElement: () => ({ style: {}, select() {} }),
+      body: { appendChild() {}, removeChild() {} },
+      execCommand: () => false
+    }
+  })) {
+    const previous = Object.getOwnPropertyDescriptor(global, name)
+    Object.defineProperty(global, name, { configurable: true, value })
+    t.after(() => {
+      if (previous) Object.defineProperty(global, name, previous)
+      else delete global[name]
+    })
+  }
+}
+
+test('temporary links pass selected expiry and full key to signing; ordinary and batch links stay unsigned', async t => {
+  const copied = []
+  mockClipboard(t, async value => copied.push(value))
+  const signed = []
+  const vm = context(Files, { signObject: async (command, options) => {
+    signed.push({ ...command.input, ...options })
+    return `https://s3.example.test/signed?expires=${options.expiresIn}`
+  } })
+  const file = { Key: '图片/photo #1.webp' }
+  for (const seconds of [300, 900, 3600, 86400, 604800]) {
+    vm.openTemporaryLink(file)
+    assert.equal(vm.temporaryLinkExpiresIn, 900)
+    vm.temporaryLinkExpiresIn = seconds
+    await vm.copyTemporaryLink()
+    assert.equal(copied.at(-1), `https://s3.example.test/signed?expires=${seconds}`)
+    assert.deepEqual(signed.at(-1), {
+      Bucket: 'test-bucket', Key: file.Key, ResponseContentType: 'image/webp',
+      ResponseContentDisposition: 'inline', expiresIn: seconds
+    })
+    assert.equal(vm.temporaryLinkVisible, false)
+    assert.equal(vm.copyingTemporaryLink, false)
+  }
+  await vm.copyLink(file)
+  assert.equal(copied.at(-1), helpers.buildObjectUrl(vm.awsConfig, file.Key))
+  vm.selectedRows = [file, { Key: 'folder/' }, { Key: 'notes.txt' }]
+  await vm.copySelectedLinks()
+  assert.equal(copied.at(-1), [file.Key, 'notes.txt'].map(key => helpers.buildObjectUrl(vm.awsConfig, key)).join('\n'))
+  assert.equal(signed.length, 5)
+})
+
+test('closing, switching profiles or leaving discards pending temporary links; repeated clicks sign once', async t => {
+  const copied = []
+  mockClipboard(t, async value => copied.push(value))
+  for (const cancel of ['close', 'switch', 'leave', 'reopen']) {
+    const signing = deferred()
+    let calls = 0
+    const vm = context(Files, { signObject: () => { calls++; return signing.promise } })
+    vm.openTemporaryLink({ Key: 'original.txt' })
+    const pending = vm.copyTemporaryLink()
+    await vm.copyTemporaryLink()
+    assert.equal(calls, 1)
+    if (cancel === 'close') {
+      vm.temporaryLinkVisible = false
+      Files.watch.temporaryLinkVisible.call(vm, false)
+    } else if (cancel === 'switch') {
+      vm.$store.getters.s3Instance = {}
+      vm.refreshList = () => {}
+      Files.watch.s3Instance.call(vm)
+      assert.equal(vm.temporaryLinkVisible, false)
+    } else if (cancel === 'leave') Files.beforeUnmount.call(vm)
+    else vm.openTemporaryLink({ Key: 'different.txt' })
+    signing.resolve('https://s3.example.test/stale')
+    await pending
+    assert.equal(vm.copyingTemporaryLink, false)
+    assert.deepEqual(vm.messages, [])
+  }
+  assert.deepEqual(copied, [])
+})
+
+test('temporary link failures retain the dialog for retry and do not disclose signing errors', async t => {
+  let clipboardFails = false
+  const copied = []
+  mockClipboard(t, async value => {
+    if (clipboardFails) throw new Error('clipboard denied')
+    copied.push(value)
+  })
+  let signingFails = true
+  let calls = 0
+  const vm = context(Files, { signObject: async () => {
+    calls++
+    if (signingFails) throw new Error('sensitive-test-signature')
+    return 'https://s3.example.test/signed'
+  } })
+  vm.openTemporaryLink({ Key: 'folder/' })
+  assert.equal(vm.temporaryLinkVisible, false)
+  vm.openTemporaryLink({ Key: 'file.txt' })
+  vm.temporaryLinkExpiresIn = 0
+  await vm.copyTemporaryLink()
+  assert.equal(calls, 0)
+  vm.temporaryLinkExpiresIn = 604801
+  await vm.copyTemporaryLink()
+  assert.equal(calls, 0)
+  vm.temporaryLinkExpiresIn = 900
+  await vm.copyTemporaryLink()
+  assert.equal(vm.temporaryLinkVisible, true)
+  assert.equal(vm.copyingTemporaryLink, false)
+  assert.ok(vm.messages.every(message => !message.includes('sensitive-test-signature')))
+  signingFails = false
+  clipboardFails = true
+  await vm.copyTemporaryLink()
+  assert.equal(vm.temporaryLinkVisible, true)
+  assert.equal(vm.copyingTemporaryLink, false)
+  assert.deepEqual(copied, [])
+  clipboardFails = false
+  await vm.copyTemporaryLink()
+  assert.equal(vm.temporaryLinkVisible, false)
+  assert.equal(copied.length, 1)
+})
+
 test('download signs an attachment with an encoded filename rather than using the inline preview URL', async () => {
   const previousDocument = global.document
   let commandInput

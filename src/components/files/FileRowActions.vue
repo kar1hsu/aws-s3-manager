@@ -9,6 +9,7 @@
         <el-dropdown-menu class="file-action-menu">
           <el-dropdown-item v-if="previewable" command="preview" icon="View">预览图片</el-dropdown-item>
           <el-dropdown-item v-if="!directory" command="download" icon="Download">下载原文件</el-dropdown-item>
+          <el-dropdown-item v-if="!directory" command="copy-temporary-link" icon="Clock">复制临时链接</el-dropdown-item>
           <el-dropdown-item command="copy-key" icon="DocumentCopy">复制对象 Key</el-dropdown-item>
           <el-dropdown-item command="delete" icon="Delete" divided class="delete-action">{{ directory ? '删除文件夹' : '删除文件' }}</el-dropdown-item>
         </el-dropdown-menu>
@@ -20,7 +21,7 @@
 <script>
 export default {
   name: 'FileRowActions',
-  emits: ['copy-link', 'preview', 'download', 'copy-key', 'delete'],
+  emits: ['copy-link', 'copy-temporary-link', 'preview', 'download', 'copy-key', 'delete'],
   props: {
     row: { type: Object, required: true },
     directory: Boolean,

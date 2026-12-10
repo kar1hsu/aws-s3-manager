@@ -38,7 +38,7 @@
       </el-table-column>
       <el-table-column label="操作" width="98" align="right">
         <template #default="scope">
-          <FileRowActions :row="scope.row" :directory="presentation.isDirectory(scope.row)" :previewable="presentation.canPreview(scope.row)" @copy-link="$emit('copy-link', $event)" @copy-key="$emit('copy-key', $event)" @download="$emit('download', $event)" @preview="$emit('preview', $event)" @delete="$emit('delete', $event)" />
+          <FileRowActions :row="scope.row" :directory="presentation.isDirectory(scope.row)" :previewable="presentation.canPreview(scope.row)" @copy-link="$emit('copy-link', $event)" @copy-temporary-link="$emit('copy-temporary-link', $event)" @copy-key="$emit('copy-key', $event)" @download="$emit('download', $event)" @preview="$emit('preview', $event)" @delete="$emit('delete', $event)" />
         </template>
       </el-table-column>
       <template #empty><slot name="empty" /></template>
@@ -56,7 +56,7 @@ import FileRowActions from '@/components/files/FileRowActions.vue'
 
 export default {
   name: 'FileTable',
-  emits: ['copy-selected', 'delete-selected', 'update:sortBy', 'selection-change', 'navigate', 'preview', 'copy-link', 'copy-key', 'download', 'delete', 'size-change', 'page-change'],
+  emits: ['copy-selected', 'delete-selected', 'update:sortBy', 'selection-change', 'navigate', 'preview', 'copy-link', 'copy-temporary-link', 'copy-key', 'download', 'delete', 'size-change', 'page-change'],
   components: { FileRowActions },
   props: {
     rows: { type: Array, default: () => [] },
