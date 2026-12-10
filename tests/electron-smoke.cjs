@@ -143,7 +143,7 @@ app.whenReady().then(async () => {
     assert(typeof window.require === 'undefined' && typeof window.process === 'undefined' && typeof window.Buffer === 'undefined', 'renderer Node globals must remain disabled')
     assert(JSON.stringify(Object.keys(window.electron)) === '["config"]', 'preload must expose only the configuration bridge')
     assert(!document.querySelector('.bucket-info'), 'redundant sidebar bucket information must be removed')
-    assert(root.version === '0.2.0' && document.querySelector('.sidebar-help .version').textContent.trim() === '0.2.0', 'release version must be 0.2.0 in both application state and sidebar')
+    assert(root.version === '0.3.0' && document.querySelector('.sidebar-help .version').textContent.trim() === '0.3.0', 'release version must be 0.3.0 in both application state and sidebar')
     assert(find('FileList').allRows.length === 4, 'file list failed')
     const icon = document.querySelector('.app-icon')
     await waitFor(() => icon.complete)
