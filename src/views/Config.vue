@@ -24,6 +24,8 @@
         <ConnectionForm
           :model-value="form"
           :regions="regionOptions"
+          :has-saved-access-key="!!(activeProfile && activeProfile.accessKeyId)"
+          :has-saved-secret-key="!!(activeProfile && activeProfile.secretAccessKey)"
           :disabled="saving || testing || switching"
           @update:model-value="updateForm"
           @save="saveConfig"
@@ -55,6 +57,7 @@
 import { HeadBucketCommand } from '@aws-sdk/client-s3'
 import { mapGetters, mapActions } from 'vuex'
 import { createS3Client } from '@/utils/s3-client'
+import { normalizeS3Endpoint } from '@/utils/s3-endpoint'
 import { normalizeBaseUrl } from '@/utils/s3-helpers'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import ProfileList from '@/components/config/ProfileList.vue'
@@ -85,6 +88,7 @@ export default {
         accessKeyId: '',
         secretAccessKey: '',
         region: 'us-east-1',
+        endpoint: '',
         bucketName: '',
         cdnBaseUrl: ''
       },
@@ -98,10 +102,17 @@ export default {
   computed: {
     ...mapGetters(['profiles', 'activeProfileId', 'configLoaded', 'activeProfile']),
     isDirty() { return !!this.savedSnapshot && JSON.stringify(this.form) !== this.savedSnapshot },
+    credentials() {
+      const saved = this.activeProfile || {}
+      return {
+        accessKeyId: this.form.accessKeyId.trim() || saved.accessKeyId || '',
+        secretAccessKey: this.form.secretAccessKey.trim() || saved.secretAccessKey || ''
+      }
+    },
     canTestForm() {
       return !!(
-        this.form.accessKeyId.trim() &&
-        this.form.secretAccessKey.trim() &&
+        this.credentials.accessKeyId &&
+        this.credentials.secretAccessKey &&
         this.form.region.trim() &&
         this.form.bucketName.trim()
       )
@@ -156,9 +167,10 @@ export default {
       this.selectedProfileId = this.activeProfileId
       this.form = {
         name: p.name || '',
-        accessKeyId: p.accessKeyId || '',
-        secretAccessKey: p.secretAccessKey || '',
+        accessKeyId: '',
+        secretAccessKey: '',
         region: p.region || 'us-east-1',
+        endpoint: p.endpoint || '',
         bucketName: p.bucketName || '',
         cdnBaseUrl: (p.cdnBaseUrls && p.cdnBaseUrls[0]) || p.url || ''
       }
@@ -208,9 +220,9 @@ export default {
     },
     buildS3() {
       return createS3Client({
-        accessKeyId: this.form.accessKeyId.trim(),
-        secretAccessKey: this.form.secretAccessKey.trim(),
-        region: this.form.region.trim()
+        ...this.credentials,
+        region: this.form.region.trim(),
+        endpoint: normalizeS3Endpoint(this.form.endpoint)
       })
     },
     async testConnection() {
@@ -253,9 +265,9 @@ export default {
         const cdnBaseUrls = one ? [one] : []
         await this.saveActiveProfile({
           name: this.form.name.trim(),
-          accessKeyId: this.form.accessKeyId.trim(),
-          secretAccessKey: this.form.secretAccessKey.trim(),
+          ...this.credentials,
           region: this.form.region.trim(),
+          endpoint: normalizeS3Endpoint(this.form.endpoint),
           bucketName: this.form.bucketName.trim(),
           cdnBaseUrls
         })

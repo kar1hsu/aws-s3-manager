@@ -15,16 +15,20 @@
           <el-option v-for="region in regions" :key="region.value" :label="region.label" :value="region.value" />
         </el-select>
       </el-form-item>
+      <el-form-item label="S3 Endpoint（可选）">
+        <el-input :model-value="modelValue.endpoint" placeholder="https://s3.example.com" clearable @update:model-value="update('endpoint', $event)" />
+        <p class="field-hint">S3 API 请求地址，留空使用 AWS 默认地址。与下方公开链接的访问域名独立。</p>
+      </el-form-item>
     </section>
 
     <section class="form-section">
       <h3 class="section-heading">访问凭证</h3>
       <div class="field-grid">
         <el-form-item label="Access Key ID" required>
-          <el-input :model-value="modelValue.accessKeyId" type="password" show-password placeholder="输入 Access Key ID" autocomplete="off" @update:model-value="update('accessKeyId', $event)" />
+          <el-input :model-value="modelValue.accessKeyId" type="password" :placeholder="hasSavedAccessKey ? '已保存，留空保留；输入新值替换' : '输入 Access Key ID'" autocomplete="off" @update:model-value="update('accessKeyId', $event)" />
         </el-form-item>
         <el-form-item label="Secret Access Key" required>
-          <el-input :model-value="modelValue.secretAccessKey" type="password" show-password placeholder="输入 Secret Access Key" autocomplete="new-password" @update:model-value="update('secretAccessKey', $event)" />
+          <el-input :model-value="modelValue.secretAccessKey" type="password" :placeholder="hasSavedSecretKey ? '已保存，留空保留；输入新值替换' : '输入 Secret Access Key'" autocomplete="new-password" @update:model-value="update('secretAccessKey', $event)" />
         </el-form-item>
       </div>
     </section>
@@ -45,6 +49,8 @@ export default {
   props: {
     modelValue: { type: Object, required: true },
     regions: { type: Array, default: () => [] },
+    hasSavedAccessKey: Boolean,
+    hasSavedSecretKey: Boolean,
     disabled: Boolean
   },
   emits: ['update:modelValue', 'save'],

@@ -38,6 +38,7 @@
     "test:ui": "electron tests/electron-smoke.cjs",
     "test:main": "electron tests/electron-main-smoke.cjs",
     "test:network": "electron tests/electron-network-smoke.cjs",
+    "test:endpoint": "electron tests/electron-endpoint-smoke.cjs",
     "test:artifact": "node tests/artifact-security.cjs",
     "electron:build": "cross-env PYTHON_PATH=/usr/bin/python3 vue-cli-service electron:build",
     "electron:build:win": "cross-env ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ vue-cli-service electron:build --windows",

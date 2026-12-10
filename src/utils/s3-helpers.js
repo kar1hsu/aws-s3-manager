@@ -1,3 +1,4 @@
+import { normalizeS3Endpoint } from './s3-endpoint'
 import { DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3'
 
 /**
@@ -125,7 +126,11 @@ export function buildPublicS3ObjectUrl(bucket, region, key) {
 /** 对象 Key 逐段编码，保留目录分隔符，避免空格、#、? 改变链接含义。 */
 export function buildObjectUrl(config, key) {
   const base = (config.baseUrls || config.cdnBaseUrls || [])[0]
-  if (!base) return buildPublicS3ObjectUrl(config.bucketName, config.region, key)
+  if (!base) {
+    const endpoint = normalizeS3Endpoint(config.endpoint)
+    if (endpoint) return `${endpoint}/${encodeURIComponent(config.bucketName)}/${String(key).split('/').map(encodeURIComponent).join('/')}`
+    return buildPublicS3ObjectUrl(config.bucketName, config.region, key)
+  }
   const normalized = normalizeBaseUrl(base)
   return `${normalized}/${String(key).split('/').map(encodeURIComponent).join('/')}`
 }

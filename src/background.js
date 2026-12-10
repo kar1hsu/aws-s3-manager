@@ -48,7 +48,7 @@ ipcMain.handle('readConfig', async (event) => {
     }
     return null
   } catch (error) {
-    console.error('读取配置失败:', error)
+    console.error('读取配置失败')
     return null
   }
 })
@@ -62,7 +62,7 @@ ipcMain.handle('saveConfig', async (event, config) => {
     fs.writeFileSync(configPath, data, { mode: 0o600 })
     return true
   } catch (error) {
-    console.error('保存配置失败:', error)
+    console.error('保存配置失败')
     return false
   }
 })

@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const Module = require('node:module')
 const { transformSync } = require('@babel/core')
+const { HeadBucketCommand, ListObjectsV2Command } = require('@aws-sdk/client-s3')
 
 function loadSource(relative) {
   const filename = path.resolve(__dirname, '..', relative)
@@ -23,8 +24,8 @@ const config = { accessKeyId: 'test-access-key', secretAccessKey: 'test-secret-k
 
 // This request handler receives real serialized/signed SDK requests, but never
 // opens a socket. Only synthetic credentials and objects are used.
-function fixtureClient(respond) {
-  const client = createS3Client(config)
+function fixtureClient(respond, overrides = {}) {
+  const client = createS3Client({ ...config, ...overrides })
   const requests = []
   client.config.maxAttempts = async () => 1
   client.config.requestHandler = {
@@ -37,6 +38,35 @@ function fixtureClient(respond) {
   }
   return { client, requests }
 }
+
+test('custom endpoint is used for signed bucket checks, listing, upload and download with path style', async () => {
+  const { client, requests } = fixtureClient(request => ({
+    headers: { etag: '"test-only"' },
+    body: Buffer.from(request.method === 'GET' ? '<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>' : '')
+  }), { endpoint: ' https://s3.ravioncore.dev/gateway/ ' })
+  try {
+    await client.send(new HeadBucketCommand({ Bucket: 'app-storage' }))
+    await client.send(new ListObjectsV2Command({ Bucket: 'app-storage' }))
+    await uploadObject(client, { Bucket: 'app-storage', Key: 'test/a #1.txt', Body: new Uint8Array([1, 2, 3]) })
+    assert.ok(requests.every(request => request.hostname === 's3.ravioncore.dev' && request.path.startsWith('/gateway/app-storage')))
+    assert.deepEqual(requests.map(request => request.method), ['HEAD', 'GET', 'PUT'])
+    assert.ok(requests.every(request => /\/us-east-1\/s3\/aws4_request/.test(request.headers.authorization)))
+    const signed = new URL(await getSignedObjectUrl(client, { Bucket: 'app-storage', Key: 'test/a #1.txt' }))
+    assert.equal(signed.hostname, 's3.ravioncore.dev')
+    assert.equal(signed.pathname, '/gateway/app-storage/test/a%20%231.txt')
+  } finally { client.destroy() }
+})
+
+test('missing or blank endpoint preserves the default AWS host and isolates connections', async () => {
+  for (const endpoint of [undefined, '', '   ']) {
+    const client = createS3Client({ ...config, endpoint })
+    try {
+      const signed = new URL(await getSignedObjectUrl(client, { Bucket: 'legacy-bucket', Key: 'file.txt' }))
+      assert.equal(signed.hostname, 's3.us-east-1.amazonaws.com')
+      assert.equal(signed.pathname, '/legacy-bucket/file.txt')
+    } finally { client.destroy() }
+  }
+})
 
 test('File/Blob upload body needs neither File.path nor renderer Node globals', async () => {
   const source = fs.readFileSync(path.resolve(__dirname, '../src/utils/upload-body.js'), 'utf8')
