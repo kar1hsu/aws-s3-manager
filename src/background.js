@@ -48,7 +48,7 @@ ipcMain.handle('readConfig', async (event) => {
     }
     return null
   } catch (error) {
-    console.error('读取配置失败:', error)
+    console.error('读取配置失败')
     return null
   }
 })
@@ -62,7 +62,7 @@ ipcMain.handle('saveConfig', async (event, config) => {
     fs.writeFileSync(configPath, data, { mode: 0o600 })
     return true
   } catch (error) {
-    console.error('保存配置失败:', error)
+    console.error('保存配置失败')
     return false
   }
 })
@@ -127,7 +127,9 @@ async function createWindow() {
       height: 800,
       minWidth: 900,
       minHeight: 700,
-      backgroundColor: '#f6f7f9',
+      backgroundColor: '#fafaf8',
+      // macOS 原生窗口按钮保留，标题栏背景交由页面与两侧区域统一。
+      ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 12, y: 10 } } : {}),
       webPreferences: {
         preload: path.join(__dirname, 'preload.js'),
         nodeIntegration: false,

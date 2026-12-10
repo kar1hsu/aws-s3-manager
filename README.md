@@ -2,7 +2,7 @@
 
 [English](#english) · 基于 **Electron** + **Vue 3** + **Element Plus** 的桌面端 S3 管理工具。
 
-项目已由 `aws-s3-manager` 更名为 `s3-manager`，新构建的应用名称为「S3 文件管理器」。已发布的 0.2.0 安装包仍使用旧名称，下面保留其实际文件名；自定义 S3 Endpoint 将在 `0.x` 分支开发，0.2.0 尚不支持。
+项目已由 `aws-s3-manager` 更名为 `s3-manager`，新构建的应用名称为「S3 文件管理器」。已发布的 0.2.0 安装包仍使用旧名称，下面保留其实际文件名；当前源码支持自定义 S3 Endpoint，已发布的 0.2.0 安装包尚不支持。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -41,8 +41,10 @@ Windows 安装器**未签名**，SmartScreen 可能显示未知发布者或风�
 ## 功能
 
 - **快速切换配置**：不同 Bucket / 账号可保存为多套「连接」。顶部选择器支持按配置名、Bucket 和区域搜索，`⌘ K` / `Ctrl K` 快速打开；分别记住各自浏览目录。
+- **S3 Endpoint（可选）**：每个连接独立保存 S3 API 地址，留空使用 AWS 默认地址；与公开链接的访问域名分开。Silo 示例：Bucket `app-storage`、Endpoint `https://s3.ravioncore.dev`、Region `us-east-1`，使用路径风格请求。
+- **凭据遮蔽**：设置页不回填已保存的 Access Key ID 和 Secret Access Key，留空沿用原值，输入新值才替换；切换连接后输入框清空。
 - **自定义访问域名（可选一项）**：一个基础 URL（如 CDN、CloudFront），保存后写入 `~/.aws-s3-manager-config.json`。
-- **复制链接**：始终为**无查询串**的直链——未填域名时复制标准 **S3 对象 URL**；已填自定义域名时复制 **域名 + Key**（多个域名时下拉选择）。
+- **复制链接**：始终为**无查询串**的直链——未填域名时使用当前 Endpoint + Bucket + Key，Endpoint 也为空时使用标准 **AWS S3 对象 URL**；已填访问域名时复制 **域名 + Key**。
 - 文件列表：当前目录即时筛选、全局前缀搜索、路径直达、上一级、图片预览、分页、批量复制链接/删除、复制 Key。普通浏览默认收起完整 Key，全局搜索时自动展示。
 - 上传：沿用当前目录，拖拽/多选、移除队列项、逐文件进度、仅重试失败项、完成当前文件后停止；成功后可直接复制链接或返回目标目录。
 - 操作保护：上传期间固定连接和目录；待上传文件或设置修改未保存时，离页会提示。切换连接后分别记住本次应用会话的浏览目录。
@@ -125,13 +127,17 @@ npm run test:ui
 npm run test:main
 # 真实 Fetch、MIME、签名与字节校验，仅请求本机 HTTP 测试服务
 npm run test:network
+# 自定义 Endpoint：设置、保存、上传下载、重启、旧 AWS 与凭据遮蔽（隔离测试）
+npm run test:endpoint
 # 检查打包目录和 macOS app.asar，不输出任何敏感匹配值
 npm run test:artifact
 # 使用安装包构建的前端重复 UI 回归
 AWS_S3_SMOKE_DIST=dist_electron/bundled npm run test:ui
 ```
 
-`test:ui` 使用独立 Electron 配置、模拟 S3 与禁用外网的测试会话，验证筛选、预览、文件选择与移除、上传重试、配置搜索/切换、目录恢复和未保存设置保护，并截取 1200×800 / 900×700 窗口。`test:main` 加载真实打包主进程，将配置和会话目录隔离到临时目录，同时校验协议路径及下载落盘；`test:network` 使用本机 HTTP 服务验证真实 Fetch 上传、签名预览、MIME、CRC32 与文件字节。测试不读取本机 AWS 配置，也不操作真实 Bucket。
+`test:ui` 使用独立 Electron 配置、模拟 S3 与禁用外网的测试会话，验证筛选、预览、文件选择与移除、上传重试、配置搜索/切换、目录恢复和未保存设置保护，并截取 1200×800 / 900×700 窗口。`test:main` 加载真实打包主进程，将配置和会话目录隔离到临时目录，同时校验协议路径及下载落盘；`test:network` 使用本机 HTTP 服务验证真实 Fetch 上传、签名预览、MIME、CRC32 与文件字节。上述默认测试不读取本机 AWS 配置，也不操作真实 Bucket。`test:endpoint` 会启动两个独立 Electron 进程，在临时目录验证 Endpoint 持久化、上传下载字节、旧 AWS 默认地址及凭据输入/辅助功能树遮蔽。
+
+Silo 真实验收可设置 `AWS_S3_TEST_ENV=/绝对路径/测试凭据.env npm run test:endpoint`。该文件需含 `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_DEFAULT_REGION`、`AWS_ENDPOINT_URL_S3`、`S3_BUCKET`；只允许测试目标 `https://s3.ravioncore.dev` / `app-storage` / `us-east-1`。脚本使用独立临时配置，不输出密钥或签名 URL，上传唯一 `s3-manager-acceptance/` 前缀对象并保留；旧 AWS 部分仍为隔离回归。通过 `AWS_S3_SMOKE_DIST` 可指定最终应用的 `app.asar`。
 
 ## 构建安装包
 
@@ -172,7 +178,7 @@ Mac 的两种架构分别生成 DMG；Windows 的 x64 与 ARM64 合并为一个 
 
 **S3 Manager** (formerly `aws-s3-manager`), a desktop S3 manager (Electron + Vue 3 + Element Plus). **Searchable profile switching**, **custom CDN base URL**, browse/upload/download/delete.
 
-The repository and new builds use the S3 Manager name. Published v0.2.0 packages retain their original names and do not support custom S3 endpoints yet. Development takes place on `0.x` and merges into `main` after verification.
+The repository and new builds use the S3 Manager name. Current source supports a separate optional S3 API endpoint for each connection; an empty endpoint retains AWS defaults. Saved credentials are not prefilled in settings: leave blank to retain them or enter replacements. Published v0.2.0 packages retain their original names and do not support custom endpoints. Development takes place on `0.x` and merges into `main` after verification.
 
 **Download:** [v0.2.0](https://github.com/kar1hsu/s3-manager/releases/tag/v0.2.0). On macOS 13+, choose `arm64.dmg` for Apple Silicon or `x64.dmg` for Intel. Open the DMG and drag the app into Applications. Both Mac builds are development-signed, not Apple-notarized; verify the source and release SHA-256 before allowing the app through macOS Privacy & Security. Do not disable system security checks. Existing local connection settings are preserved.
 

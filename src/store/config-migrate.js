@@ -8,6 +8,7 @@ export const emptyProfile = () => ({
   accessKeyId: '',
   secretAccessKey: '',
   region: 'us-east-1',
+  endpoint: '',
   bucketName: '',
   /** 自定义访问基础 URL，至多一项（复制链接时拼接对象 Key） */
   cdnBaseUrls: []
@@ -58,6 +59,7 @@ function normalizeProfile(p) {
     accessKeyId: p.accessKeyId != null ? String(p.accessKeyId) : '',
     secretAccessKey: p.secretAccessKey != null ? String(p.secretAccessKey) : '',
     region: p.region || 'us-east-1',
+    endpoint: p.endpoint != null ? String(p.endpoint).trim() : '',
     bucketName: p.bucketName != null ? String(p.bucketName) : '',
     cdnBaseUrls: normalizeCdnList(p)
   }
@@ -74,6 +76,7 @@ export function buildPersistPayload(profiles, activeProfileId) {
       accessKeyId: p.accessKeyId,
       secretAccessKey: p.secretAccessKey,
       region: p.region,
+      endpoint: p.endpoint || '',
       bucketName: p.bucketName,
       cdnBaseUrls: [...(p.cdnBaseUrls || [])]
     }))
@@ -87,6 +90,7 @@ export function flatActiveProfile(p) {
       accessKeyId: '',
       secretAccessKey: '',
       region: 'us-east-1',
+      endpoint: '',
       bucketName: '',
       url: '',
       cdnBaseUrls: [],

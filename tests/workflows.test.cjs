@@ -59,10 +59,40 @@ const Upload = load('src/views/UploadFile.vue').default
 const Files = load('src/views/FileList.vue').default
 const Config = load('src/views/Config.vue').default
 const App = load('src/App.vue').default
+const migration = load('src/store/config-migrate.js')
+const { normalizeS3Endpoint } = load('src/utils/s3-endpoint.js')
+
+test('endpoint migration and persistence keep AWS defaults and public URLs independent', () => {
+  for (const raw of [
+    { accessKeyId: 'test', secretAccessKey: 'test', url: 'https://legacy-cdn.example.com' },
+    { profiles: [{ id: 'old', region: 'eu-west-1', cdnBaseUrls: ['https://legacy-cdn.example.com'] }] }
+  ]) {
+    const migrated = migration.migrateFromDisk(raw)
+    assert.equal(migrated.profiles[0].endpoint, '')
+    assert.deepEqual(migrated.profiles[0].cdnBaseUrls, ['https://legacy-cdn.example.com'])
+    assert.deepEqual(migration.migrateFromDisk(migration.buildPersistPayload(migrated.profiles, migrated.activeProfileId)), migrated)
+  }
+  const original = { ...migration.emptyProfile(), endpoint: 'https://s3.ravioncore.dev', cdnBaseUrls: ['https://public.example.com'] }
+  const restored = migration.migrateFromDisk(migration.buildPersistPayload([original], original.id))
+  assert.deepEqual(restored.profiles[0], original)
+  assert.equal(migration.flatActiveProfile(restored.profiles[0]).endpoint, original.endpoint)
+  assert.equal(migration.flatActiveProfile(null).endpoint, '')
+  assert.equal(helpers.buildObjectUrl(migration.flatActiveProfile(original), 'a.txt'), 'https://public.example.com/a.txt')
+})
+
+test('endpoint validation accepts complete URLs and ports but rejects ambiguous or credential-bearing URLs', () => {
+  assert.equal(normalizeS3Endpoint('  https://s3.ravioncore.dev/ '), 'https://s3.ravioncore.dev')
+  assert.equal(normalizeS3Endpoint('http://127.0.0.1:9000/api/'), 'http://127.0.0.1:9000/api')
+  assert.equal(normalizeS3Endpoint(' '), '')
+  for (const value of ['s3.ravioncore.dev', 'file:///tmp/test', 'https://user:synthetic-secret@example.com', 'https://s3.example.com?key=synthetic-secret', 'https://s3.example.com/#fragment']) {
+    assert.throws(() => normalizeS3Endpoint(value), error => /S3 Endpoint/.test(error.message) && !error.message.includes('synthetic-secret'))
+  }
+})
 
 function context(component, s3) {
   const messages = []
   const getters = {
+    activeProfile: null,
     awsConfig: { bucketName: 'test-bucket', region: 'us-east-1', baseUrls: ['https://cdn.example.com'] },
     s3Instance: s3,
     currentDirectory: 'image/game'
@@ -563,4 +593,60 @@ test('a failed quick profile switch reports its error and releases the lock for 
   await vm.switchProfile('target')
   assert.deepEqual(vm.lastRoute, { path: '/files', query: { path: 'recovered/folder' } })
   assert.equal(vm.switchingProfile, false)
+})
+
+
+test('saved credentials stay out of the form while testing and saving use the same endpoint and credentials', async () => {
+  const writes = []
+  const store = storeWithPersistence(async payload => { writes.push(payload); return true })
+  const saved = { id: 'original', name: 'Saved', accessKeyId: 'saved-test-key', secretAccessKey: 'saved-test-secret', region: 'us-east-1', bucketName: 'app-storage', endpoint: 'https://s3.ravioncore.dev', cdnBaseUrls: ['https://cdn.example.com'] }
+  store.commit('setProfilesState', { profiles: [saved, { ...saved, id: 'aws', endpoint: '' }], activeProfileId: 'original' })
+  const vm = context(Config)
+  vm.$store = store
+  vm.syncFromStore()
+  assert.equal(vm.form.accessKeyId, '')
+  assert.equal(vm.form.secretAccessKey, '')
+  assert.equal(vm.canTestForm, true)
+  assert.equal(vm.isDirty, false)
+  vm.form.endpoint = ' https://s3.ravioncore.dev/ '
+  const client = vm.buildS3()
+  try {
+    assert.equal((await client.config.endpoint()).hostname, 's3.ravioncore.dev')
+    const credentials = await client.config.credentials()
+    assert.equal(credentials.accessKeyId, saved.accessKeyId)
+    assert.equal(credentials.secretAccessKey, saved.secretAccessKey)
+  } finally { client.destroy() }
+  await vm.saveConfig()
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0].profiles[0].endpoint, 'https://s3.ravioncore.dev')
+  assert.deepEqual(writes[0].profiles[0].cdnBaseUrls, ['https://cdn.example.com'])
+  assert.equal(writes[0].profiles[0].secretAccessKey, saved.secretAccessKey)
+  assert.equal((await store.state.s3Instance.config.endpoint()).hostname, 's3.ravioncore.dev')
+  assert.equal(vm.form.secretAccessKey, '')
+  assert.equal(vm.isDirty, false)
+  vm.form.secretAccessKey = 'replacement-test-secret'
+  await vm.saveConfig()
+  assert.equal(writes[1].profiles[0].accessKeyId, saved.accessKeyId)
+  assert.equal(writes[1].profiles[0].secretAccessKey, 'replacement-test-secret')
+  assert.equal(vm.form.secretAccessKey, '')
+  await store.dispatch('switchProfile', 'aws')
+  vm.syncFromStore()
+  assert.equal(store.getters.awsConfig.endpoint, '')
+  assert.equal(store.state.s3Instance.config.isCustomEndpoint, false)
+  assert.equal(vm.form.accessKeyId, '')
+  assert.equal(vm.form.secretAccessKey, '')
+})
+
+test('invalid endpoint cannot be tested or saved and public links use the selected endpoint only without a CDN', async () => {
+  const vm = context(Config)
+  Object.assign(vm.form, { accessKeyId: 'test-key', secretAccessKey: 'test-secret', bucketName: 'app-storage', endpoint: 's3.ravioncore.dev' })
+  let writes = 0
+  vm.$store.dispatch = async () => { writes++ }
+  await vm.testConnection()
+  assert.equal(vm.testResult.success, false)
+  assert.match(vm.testResult.message, /S3 Endpoint/)
+  await vm.saveConfig()
+  assert.equal(writes, 0)
+  assert.equal(helpers.buildObjectUrl({ bucketName: 'app-storage', endpoint: 'https://s3.ravioncore.dev/' }, 'a #1.txt'), 'https://s3.ravioncore.dev/app-storage/a%20%231.txt')
+  assert.equal(helpers.buildObjectUrl({ bucketName: 'app-storage', endpoint: 'https://s3.ravioncore.dev', cdnBaseUrls: ['https://cdn.example.com'] }, 'a.txt'), 'https://cdn.example.com/a.txt')
 })

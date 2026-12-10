@@ -1,6 +1,7 @@
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { Upload } from '@aws-sdk/lib-storage'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { normalizeS3Endpoint } from './s3-endpoint'
 
 /** 每个连接使用独立客户端，不修改 SDK 的全局凭证。 */
 export function createS3Client(config) {
@@ -10,6 +11,7 @@ export function createS3Client(config) {
       secretAccessKey: config.secretAccessKey
     },
     region: config.region,
+    endpoint: normalizeS3Endpoint(config.endpoint) || undefined,
     forcePathStyle: true
   })
 }

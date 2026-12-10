@@ -109,13 +109,11 @@ app.whenReady().then(async () => {
       return walk(rootInstance.subTree)
     }
     root.$store.commit('setProfilesState', {
-      profiles: [{ id: 'network', name: '本机网络测试', bucketName: 'fixture-bucket', region: 'us-east-1', accessKeyId: 'fixture-only-key', secretAccessKey: 'fixture-only-secret', cdnBaseUrls: [] }],
+      profiles: [{ id: 'network', name: '本机网络测试', bucketName: 'fixture-bucket', region: 'us-east-1', endpoint: 'http://127.0.0.1:${port}', accessKeyId: 'fixture-only-key', secretAccessKey: 'fixture-only-secret', cdnBaseUrls: [] }],
       activeProfileId: 'network'
     })
     root.$store.commit('initS3Instance')
     const client = root.$store.state.s3Instance
-    client.config.endpoint = async () => ({ protocol: 'http:', hostname: '127.0.0.1', port: ${port}, path: '/' })
-    client.config.isCustomEndpoint = true
     client.config.maxAttempts = async () => 1
     const handlerType = typeof client.config.requestHandler.handle
     window.networkStep = 'listing'

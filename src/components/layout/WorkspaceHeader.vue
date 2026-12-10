@@ -72,7 +72,7 @@ export default {
 </script>
 
 <style scoped>
-.workspace-header { height: 52px; flex-shrink: 0; display: flex; align-items: center; gap: 20px; padding: 0 24px; border-bottom: 1px solid var(--line); background: #fafaf8; -webkit-app-region: drag; }
+.workspace-header { height: 52px; flex-shrink: 0; display: flex; align-items: center; gap: 20px; padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--header-bg); -webkit-app-region: drag; }
 .connection-control { display: flex; align-items: center; gap: 12px; flex-shrink: 0; -webkit-app-region: no-drag; }
 .connection-label { color: var(--text-secondary); font-size: 12px; }
 .header-profile { width: 200px; }

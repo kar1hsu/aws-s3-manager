@@ -1,6 +1,7 @@
 import { markRaw } from 'vue'
 import { createStore } from 'vuex'
 import { createS3Client } from '@/utils/s3-client'
+import { normalizeS3Endpoint } from '@/utils/s3-endpoint'
 import { readAppConfig, saveAppConfig } from '@/utils/app-config-storage'
 import {
   migrateFromDisk,
@@ -70,7 +71,7 @@ export default createStore({
           state.s3Instance = null
         }
       } catch (e) {
-        console.error('初始化S3失败:', e)
+        console.error('初始化 S3 失败，请检查连接配置')
         state.s3Instance = null
       }
     }
@@ -86,7 +87,7 @@ export default createStore({
           commit('setProfilesState', { profiles, activeProfileId })
           commit('initS3Instance')
         } catch (e) {
-          console.error('加载配置失败:', e)
+          console.error('加载配置失败')
           const p = emptyProfile()
           commit('setProfilesState', { profiles: [p], activeProfileId: p.id })
         } finally {
@@ -107,7 +108,7 @@ export default createStore({
     /** 保存当前正在编辑的连接（自定义域名至多一项） */
     async saveActiveProfile(
       { state, dispatch },
-      { accessKeyId, secretAccessKey, region, bucketName, name, cdnBaseUrls }
+      { accessKeyId, secretAccessKey, region, endpoint, bucketName, name, cdnBaseUrls }
     ) {
       const profiles = state.profiles.map(p => ({ ...p, cdnBaseUrls: [...(p.cdnBaseUrls || [])] }))
       const idx = findIndex(profiles, state.activeProfileId)
@@ -121,6 +122,7 @@ export default createStore({
         accessKeyId: accessKeyId != null ? String(accessKeyId) : '',
         secretAccessKey: secretAccessKey != null ? String(secretAccessKey) : '',
         region: region || 'us-east-1',
+        endpoint: normalizeS3Endpoint(endpoint),
         bucketName: bucketName != null ? String(bucketName) : '',
         cdnBaseUrls: bases
       }
