@@ -10,7 +10,10 @@ const bundle = path.resolve(process.env.AWS_S3_SMOKE_DIST || 'dist_electron/bund
 os.homedir = () => output
 app.setPath('userData', path.join(output, 'user-data'))
 app.setPath('sessionData', path.join(output, 'session-data'))
-const configFile = path.join(output, '.aws-s3-manager-config.json')
+const configFile = path.join(output, '.s3-manager-config.json')
+const oldConfigFile = path.join(output, '.aws-s3-manager-config.json')
+const oldConfig = JSON.stringify({ legacyOnly: true })
+fs.writeFileSync(oldConfigFile, oldConfig, { mode: 0o600 })
 const errors = []
 const timeout = setTimeout(() => {
   console.error('Main-process smoke timed out', errors)
@@ -58,6 +61,8 @@ app.once('browser-window-created', (_, win) => {
       assert.equal(result.saved, true)
       assert.deepEqual(result.after, { version: 2, activeProfileId: '', profiles: [] })
       assert.deepEqual(JSON.parse(fs.readFileSync(configFile, 'utf8')), result.after)
+      assert.equal(fs.statSync(configFile).mode & 0o777, 0o600)
+      assert.equal(fs.readFileSync(oldConfigFile, 'utf8'), oldConfig)
       assert.equal(result.requireType, 'undefined')
       assert.equal(result.bufferType, 'undefined')
       assert.deepEqual(result.bridgeKeys, ['config'])

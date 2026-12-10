@@ -19,9 +19,9 @@
 - **macOS**：打开 DMG，将「S3 文件管理器」拖入「应用程序」。应用使用开发证书签名，未经过 Apple 公证。若首次打开被拦截，先核对下载来源和 SHA-256，再到「系统设置 → 隐私与安全性」按系统提示允许打开。
 - **Windows**：运行安装器并按向导完成安装，安装器会选用对应架构。安装器未签名，SmartScreen 可能提示未知发布者。请先核对下载来源和 SHA-256。Windows 安装包为交叉构建，尚未在 Windows 实机安装和运行验证。
 
-### 从旧版升级
+### 配置文件
 
-退出旧版后安装「S3 文件管理器」。旧版的名称为「AWS S3 文件管理器」，新版会读取同一份连接配置。保留 macOS 的 `~/.aws-s3-manager-config.json` 或 Windows 的 `%USERPROFILE%\.aws-s3-manager-config.json` 即可继续使用原连接。更早版本的单连接配置会自动迁移成一条连接。
+连接配置保存在当前用户目录：macOS 为 `~/.s3-manager-config.json`，Windows 为 `%USERPROFILE%\.s3-manager-config.json`。应用只读写此文件，不会自动读取或迁移旧名称的配置文件。替换应用前请先退出，并保留配置文件。
 
 ## 配置和使用
 
@@ -115,7 +115,7 @@ On macOS, open the DMG and drag **S3 文件管理器** into **Applications**. Th
 
 On Windows, run the installer. It selects x64 or ARM64 automatically. SmartScreen may flag the unsigned installer as having an unknown publisher. Check the download source and checksum first. The Windows installer was cross-built and awaits installation and runtime testing on Windows hardware.
 
-**Upgrading from AWS S3 文件管理器**. Quit the old app before installing. The renamed app reads your existing connections from `~/.aws-s3-manager-config.json` on macOS or `%USERPROFILE%\.aws-s3-manager-config.json` on Windows.
+**Configuration file**. Connections are stored in `~/.s3-manager-config.json` on macOS or `%USERPROFILE%\.s3-manager-config.json` on Windows. The app reads and writes only this file; files with the previous name are not automatically loaded or migrated. Quit the app before replacing it and keep your configuration file.
 
 ### Connect and share files
 

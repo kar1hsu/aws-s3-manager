@@ -11,7 +11,7 @@ function configurationPath(filename) {
   const normalized = filename.replaceAll('\\', '/')
   const basename = path.posix.basename(normalized)
   return /^\.env(?:\..*)?$/i.test(basename) ||
-    /^\.?aws-s3-manager-config\.json$/i.test(basename) ||
+    /^\.?(?:aws-)?s3-manager-config\.json$/i.test(basename) ||
     /(?:^|\/)\.aws(?:\/|$)/i.test(normalized)
 }
 
