@@ -11,7 +11,7 @@ const { createHash, randomUUID } = require('node:crypto')
 const bundle = path.resolve(process.env.AWS_S3_SMOKE_DIST || 'dist_electron/bundled')
 const phase = process.env.S3_ENDPOINT_TEST_PHASE || ''
 const output = phase ? process.env.S3_ENDPOINT_TEST_ROOT : fs.mkdtempSync(path.join(os.tmpdir(), 's3-endpoint-'))
-const configFile = path.join(output, '.aws-s3-manager-config.json')
+const configFile = path.join(output, '.s3-manager-config.json')
 const reportFile = path.join(output, `result-${phase || 'controller'}.json`)
 const bytes = Buffer.concat([Buffer.from('S3 Endpoint desktop acceptance\n中文内容\n', 'utf8'), Buffer.from([0, 1, 2, 127, 255])])
 const checksum = value => createHash('sha256').update(value).digest('hex')

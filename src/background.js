@@ -17,7 +17,7 @@ const wantPackedDevTools =
 app.name = 'S3 文件管理器'
 
 // 配置文件路径
-const configPath = path.join(os.homedir(), '.aws-s3-manager-config.json')
+const configPath = path.join(os.homedir(), '.s3-manager-config.json')
 const devServerUrl = process.env.WEBPACK_DEV_SERVER_URL
 const appUrl = 'app://bundle/index.html#/'
 
