@@ -1,194 +1,140 @@
-# S3 文件管理器（s3-manager）
+# S3 文件管理器
 
-[English](#english) · 基于 **Electron** + **Vue 3** + **Element Plus** 的桌面端 S3 管理工具。
+在 macOS 和 Windows 上浏览、上传和下载 AWS S3 或兼容存储中的文件。可保存多个连接、配置自定义 S3 Endpoint，并为私有文件生成临时访问链接。
 
-项目已由 `aws-s3-manager` 更名为 `s3-manager`，新构建的应用名称为「S3 文件管理器」。已发布的 0.2.0 安装包仍使用旧名称，下面保留其实际文件名；当前源码支持自定义 S3 Endpoint 和临时链接复制，已发布的 0.2.0 安装包尚不支持。
+[English](#english) · [更新日志](CHANGELOG.md) · [MIT 许可证](LICENSE)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![S3 文件管理器 0.3.0 文件浏览界面，使用演示连接](docs/images/files-0.3.0.png)
 
-## 下载与安装（0.2.0）
+## 下载 0.3.0
 
-从 [v0.2.0 Release](https://github.com/kar1hsu/s3-manager/releases/tag/v0.2.0) 下载与电脑架构对应的安装包。Mac 均要求 **macOS 13 Ventura 或以上**：
+| 系统 | 安装包 |
+| --- | --- |
+| macOS 13 及以上 · Apple 芯片（M 系列） | [s3-manager-0.3.0-macos-arm64.dmg][mac-arm64] |
+| macOS 13 及以上 · Intel 芯片 | [s3-manager-0.3.0-macos-x64.dmg][mac-x64] |
+| Windows 10 / 11 · x64 或 ARM64 | [s3-manager-0.3.0-windows-x64-arm64-setup.exe][win] |
 
-- **Apple Silicon（M 系列芯片）**：选择文件名以 `arm64.dmg` 结尾的安装包。
-- **Intel Mac**：选择文件名以 `x64.dmg` 结尾的安装包；不要下载 Apple Silicon 版本。
-- **Windows 10 / 11（x64 或 ARM64）**：选择 `aws-s3-manager-0.2.0-windows-x64-arm64-setup.exe`；同一安装器包含两种架构，会根据系统选择。
+[查看发布说明][release] · [下载 SHA-256 校验文件][checksums]
 
-### macOS 安装
+- **macOS**：打开 DMG，将「S3 文件管理器」拖入「应用程序」。应用使用开发证书签名，未经过 Apple 公证。若首次打开被拦截，先核对下载来源和 SHA-256，再到「系统设置 → 隐私与安全性」按系统提示允许打开。
+- **Windows**：运行安装器并按向导完成安装，安装器会选用对应架构。安装器未签名，SmartScreen 可能提示未知发布者。请先核对下载来源和 SHA-256。Windows 安装包为交叉构建，尚未在 Windows 实机安装和运行验证。
 
-1. 退出旧版应用，打开 DMG，将「AWS S3 文件管理器」拖入「应用程序」。
-2. 已有安装可替换应用；连接配置仍保存在原来的 `~/.aws-s3-manager-config.json`，无需随应用删除。
-3. 启动后，侧栏底部版本应显示 **0.2.0**。配置只在顶部切换，不再在侧栏重复显示存储桶。
+### 从旧版升级
 
-macOS 安装包使用开发证书签名，但**未经过 Apple 公证**，首次打开可能被 Gatekeeper 阻止。确认下载来源和 Release 中的 SHA-256 后，可在「系统设置 → 隐私与安全性」允许本应用；不要关闭系统安全检查。
+退出旧版后安装「S3 文件管理器」。旧版的名称为「AWS S3 文件管理器」，新版会读取同一份连接配置。保留 macOS 的 `~/.aws-s3-manager-config.json` 或 Windows 的 `%USERPROFILE%\.aws-s3-manager-config.json` 即可继续使用原连接。更早版本的单连接配置会自动迁移成一条连接。
 
-### Windows 安装
+## 配置和使用
 
-1. 退出旧版应用，运行 `aws-s3-manager-0.2.0-windows-x64-arm64-setup.exe`，按安装向导选择目录并完成安装。
-2. 从开始菜单或桌面快捷方式启动；连接配置保存在 `%USERPROFILE%\.aws-s3-manager-config.json`，更新应用时无需删除。
+1. 打开「连接设置」，填写 Bucket 名称、存储区域、Access Key ID 和 Secret Access Key。先点「测试连接」，再保存。
+2. AWS S3 可以留空 **S3 Endpoint**。使用兼容存储时，填入服务商提供的 S3 API 地址，包括 `https://`。例如 Silo 使用 `https://s3.ravioncore.dev`、区域 `us-east-1` 和你的 Bucket 名称。API 请求采用路径风格。
+3. 如需用 CDN 或 CloudFront 生成普通链接，将基础 URL 填入 **访问域名**。配置页的凭据输入框留空会沿用已保存的值，输入新值才会替换。
+4. 在顶部选择器切换连接，可按名称、Bucket 或区域搜索。按 `⌘ K`（macOS）或 `Ctrl K`（Windows）打开选择器。
 
-Windows 安装器**未签名**，SmartScreen 可能显示未知发布者或风险提示。请先核对下载来源和 Release 中的 SHA-256；无法确认时不要运行，不要关闭 SmartScreen 或防病毒保护。Windows 包在 macOS 上交叉构建，**尚未完成 Windows 实机安装与运行验证**。
+文件页支持按名称筛选、全局前缀搜索、路径直达、图片预览和批量操作。上传沿用当前目录，支持拖放、逐文件进度和失败项重试。同名上传会覆盖原对象。
 
-### 0.2.0 更新
+### 普通链接与临时链接
 
-- 升级 Vue 3 / Element Plus、Electron 45.0.0、AWS SDK v3.1154.0，更新 macOS 打包链。
-- 重构组件、桌面布局与配色，更换同尺寸图标。
-- 新增可搜索的配置快速切换与 `⌘ K` / `Ctrl K` 快捷键，分别记住浏览目录。
-- 优化文件筛选、目录直达、批量复制链接、上传队列与失败重试。
-- 修复图片上传 MIME、签名预览的内联显示，以及配置切换、保存失败时的状态保护。
-- 隔离 preload 与渲染进程，阻止构建环境中的 AWS 凭证被内联到应用，增加发布产物安全检查。
+| 操作 | 用法 |
+| --- | --- |
+| **复制文件链接** | 点击文件行的链接图标，或多选后批量复制。普通链接优先使用访问域名，其次使用自定义 S3 Endpoint，最后使用 AWS 默认对象地址。访问受 Bucket 或 CDN 的公开权限控制。 |
+| **复制临时链接** | 打开文件行「… → 复制临时链接」，选择 5 分钟、15 分钟（默认）、1 小时、24 小时或 7 天。应用用当前连接的 S3 API 地址生成带签名的读取链接，可用于私有文件。 |
 
-## 功能
+[查看临时链接界面](docs/images/temporary-link-0.3.0.png)。持有临时链接的人可读取该对象。实际有效期还取决于凭据状态和存储服务策略。[AWS 预签名 URL 说明][presigned]
 
-- **快速切换配置**：不同 Bucket / 账号可保存为多套「连接」。顶部选择器支持按配置名、Bucket 和区域搜索，`⌘ K` / `Ctrl K` 快速打开；分别记住各自浏览目录。
-- **S3 Endpoint（可选）**：每个连接独立保存 S3 API 地址，留空使用 AWS 默认地址；与公开链接的访问域名分开。Silo 示例：Bucket `app-storage`、Endpoint `https://s3.ravioncore.dev`、Region `us-east-1`，使用路径风格请求。
-- **凭据遮蔽**：设置页不回填已保存的 Access Key ID 和 Secret Access Key，留空沿用原值，输入新值才替换；切换连接后输入框清空。
-- **自定义访问域名（可选一项）**：一个基础 URL（如 CDN、CloudFront），保存后写入 `~/.aws-s3-manager-config.json`。
-- **复制临时链接**：文件行的「更多操作 → 复制临时链接」可选择 5 分钟、15 分钟（默认）、1 小时、24 小时或 7 天。通过当前连接的 S3 API 地址签名，私有桶无需改为公开；持有链接的人可在有效期内读取文件。访问权限被撤销、凭据失效或存储服务策略限制时，链接可能提前失效（[AWS 说明](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)）。
-- **复制链接**：始终为**无查询串**的直链——未填域名时使用当前 Endpoint + Bucket + Key，Endpoint 也为空时使用标准 **AWS S3 对象 URL**；已填访问域名时复制 **域名 + Key**。
-- 文件列表：当前目录即时筛选、全局前缀搜索、路径直达、上一级、图片预览、分页、批量复制链接/删除、复制 Key。普通浏览默认收起完整 Key，全局搜索时自动展示。
-- 上传：沿用当前目录，拖拽/多选、移除队列项、逐文件进度、仅重试失败项、完成当前文件后停止；成功后可直接复制链接或返回目标目录。
-- 操作保护：上传期间固定连接和目录；待上传文件或设置修改未保存时，离页会提示。切换连接后分别记住本次应用会话的浏览目录。
-- 图标：`public/icon.png` 保持 256×256，`public/icon.icns` 保留原有 32/64/128 像素规格；高清源图和生成提示词在 `assets/icons/`。
+## 开发与构建
 
-## 常用操作
-
-1. 设置中保存连接后进入文件页；使用顶部选择器或 `⌘ K` / `Ctrl K` 查找、切换配置。上传和配置写盘期间锁定切换；未保存表单会先提示。
-2. 在当前目录输入文件名片段即可筛选；跨目录查找时切换为「全局前缀」，输入完整前缀并搜索。退出搜索会回到原目录。
-3. 点击图片名称打开预览。预览通过短期 S3 签名链接读取，并指定图片类型；「复制链接」仍生成原有公开直链，不包含凭证或签名参数；私有文件需要分享时，使用文件行「更多操作 → 复制临时链接」。
-4. 点击「上传文件」，目标默认沿用当前目录。上传失败会保留逐项错误，重试不会重复发送成功的文件；成功项的链接保留其实际上传目录。
-5. 同名上传会覆盖对象。修改图片类型只对新上传生效；覆盖 CloudFront 缓存中的对象后仍需等待缓存到期或在 CloudFront 刷新路径。
-
-## 配置文件说明
-
-- 路径：**`~/.aws-s3-manager-config.json`**（Electron）或浏览器 localStorage（仅 `npm run serve`）。
-- 为兼容已有安装，更名后继续使用原配置文件路径、浏览器存储键 `aws-s3-manager-config` 和应用标识 `com.aws-s3.app`，无需重新填写连接。
-- 新版为 **`version: 2`**，含 `profiles` 数组与 `activeProfileId`；首次打开会自动把旧版单对象配置迁成一条连接。
-
-## 环境要求
-
-- Node.js 22.12+（Electron 45 的开发依赖要求，测试使用 Node 内置测试运行器）
-- npm 或 yarn
-- macOS 安装包要求 macOS 13 Ventura 或以上，分别提供 Apple Silicon / arm64 与 Intel / x64 版本
-- Windows 安装包面向 Windows 10 / 11 的 x64 和 ARM64 系统；不提供 32 位版本，不支持 Windows 7 / 8 / 8.1，参见 [Electron 官方系统兼容变更](https://www.electronjs.org/docs/latest/breaking-changes#removed-windows-7--8--81-support)
-
-安装预编译应用不需要另行安装 Node.js 或 npm；以上开发依赖仅用于开发、测试和自行构建。
-
-## 开发
-
-`main` 为主分支，`0.x` 为 0 系列开发分支；功能完成并验证后合并回 `main`。
+项目使用 Electron、Vue 3、Element Plus 和 AWS SDK v3。开发需要 Node.js 22.12+ 和 npm，使用安装包可直接运行应用。
 
 ```bash
-git clone git@github.com:kar1hsu/s3-manager.git
+git clone https://github.com/kar1hsu/s3-manager.git
 cd s3-manager
-npm install
+npm ci
 npm run electron:serve
 ```
 
-### 前端结构与设计约定
-
-- `src/components/layout/`：侧栏、常驻配置选择器、应用布局与帮助。
-- `src/components/files/`：目录工具栏、文件表格、行操作与图片预览。
-- `src/components/upload/`：拖放选择、上传队列、目标目录、摘要与目录选择器。
-- `src/components/config/`：配置列表与连接表单。
-- `src/components/ui/`：公共页头、空状态和 SVG 图标注册。
-- `src/styles/tokens.css` / `app.css`：统一配色、字号、间距和 Element Plus 外观。
-- `src/views/` 保留页面编排与业务流程；展示组件通过 props / emits 交互。
-
-界面按桌面文件工具组织：紧凑列表、明确工具栏、单一强调色，不使用营销口号、装饰性英文眉题、渐变和统计卡片。设计参考 [Transmit](https://panic.com/transmit/) 与 [ForkLift](https://binarynights.com/) 的操作布局，不复制其素材。
-
-已使用原生 Vue 3（不依赖兼容构建）、Element Plus、Vue Router 4、Vuex 4。保留 Options API 和现有 Vue CLI 构建链，未同时迁移 Vite 或 Pinia。
-
-0.2.0 将 Electron 升至 45.0.0、electron-builder 升至 26.15.3，移除 AWS SDK v2，改用 AWS SDK v3 的 `@aws-sdk/client-s3`、`@aws-sdk/lib-storage` 和 `@aws-sdk/s3-request-presigner`（3.1154.0）。上传、分段上传清理和签名链接使用 v3 API；文件读取使用标准 File API，不再依赖 Electron 已移除的 `File.path`。
-
-Electron 的系统要求和废弃接口以[官方兼容变更说明](https://www.electronjs.org/docs/latest/breaking-changes)为准；SDK 接口迁移参考 [AWS v3 迁移说明](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/migrate-whats-different.html)。
-
-### 打包后的应用如何打开开发者工具
-
-- **快捷键**：**F12**，或 **Ctrl+Shift+I**（Windows/Linux），或 **Cmd+Option+I**（macOS）。
-- **启动参数**（需直接运行可执行文件，不要只双击 `.app` 外壳）：在可执行文件后加 `--devtools`。  
-  例（更名后的 macOS 构建；0.2.0 仍使用旧应用名，名称以你 `.app` 内 `MacOS` 下实际文件名为准）：
-  `"/Applications/S3 文件管理器.app/Contents/MacOS/S3 文件管理器" --devtools`
-- **环境变量**：`ELECTRON_OPEN_DEVTOOLS=1` 同上一条一样从终端启动可执行文件时生效。
-
-仅 Web 预览（部分能力依赖 Electron）：
+`main` 为发布主分支，`0.x` 为 0 系列开发分支。开发变更验证后合入 `main`。如需在浏览器预览界面，可运行 `npm run serve`。桌面配置和部分网络行为在 Electron 中验证。
 
 ```bash
-npm run serve
+npm run electron:build:mac -- --arm64 --publish never
+npm run electron:build:mac -- --x64 --publish never
+npm run electron:build:win -- --x64 --arm64 --publish never
 ```
 
-## 验证
+默认产物目录为 `dist_electron/`。macOS 打包脚本使用 `/usr/bin/python3`，可通过安装 Xcode 命令行工具准备环境。Windows 命令生成包含 x64 和 ARM64 的 NSIS 安装器。
+
+打包版按 `F12`，或 `⌘⌥I`（macOS）、`Ctrl+Shift+I`（Windows）打开开发者工具。也可以从终端直接启动应用的可执行文件，并传入 `--devtools` 或设置 `ELECTRON_OPEN_DEVTOOLS=1`。
+
+### 验证
 
 ```bash
 npm run lint -- --no-fix
 npm test
-npm run build
-npm run test:ui
-# 完成 Electron 构建后，验证实际主进程、preload、配置持久化与协议
-npm run test:main
-# 真实 Fetch、MIME、签名与字节校验，仅请求本机 HTTP 测试服务
-npm run test:network
-# 自定义 Endpoint：设置、保存、上传下载、重启、旧 AWS 与凭据遮蔽（隔离测试）
-npm run test:endpoint
-# 检查打包目录和 macOS app.asar，不输出任何敏感匹配值
-npm run test:artifact
-# 使用安装包构建的前端重复 UI 回归
+
+# 先构建 Electron 应用，再验证渲染包和应用主进程
+npm run electron:build:current -- --dir
 AWS_S3_SMOKE_DIST=dist_electron/bundled npm run test:ui
+npm run test:main
+npm run test:network
+npm run test:endpoint
+npm run test:artifact
 ```
 
-`test:ui` 使用独立 Electron 配置、模拟 S3 与禁用外网的测试会话，验证筛选、预览、文件选择与移除、上传重试、配置搜索/切换、目录恢复和未保存设置保护，并截取 1200×800 / 900×700 窗口。`test:main` 加载真实打包主进程，将配置和会话目录隔离到临时目录，同时校验协议路径及下载落盘；`test:network` 使用本机 HTTP 服务验证真实 Fetch 上传、签名预览、MIME、CRC32 与文件字节。上述默认测试不读取本机 AWS 配置，也不操作真实 Bucket。`test:endpoint` 会启动两个独立 Electron 进程，在临时目录验证 Endpoint 持久化、上传下载字节、旧 AWS 默认地址及凭据输入/辅助功能树遮蔽。
+- `test:ui` 验证文件操作、临时链接、上传及连接切换等桌面交互。
+- `test:main` 验证实际打包的主进程、preload、配置持久化和下载落盘。
+- `test:network` 通过本机 HTTP 服务验证真实 Fetch 和文件字节。
+- `test:endpoint` 验证 Endpoint、保存和重启、上传下载、临时链接、AWS 默认地址和凭据遮蔽。默认使用隔离配置和模拟服务。以上四项 Electron 测试均可通过 `AWS_S3_SMOKE_DIST` 指定构建包。
+- `test:artifact` 检查构建目录和 app.asar 是否误含配置或凭据。默认扫描 macOS arm64 构建。检查其他架构时，可用 `npm run test:artifact -- <目标目录或 app.asar 路径>`。
 
-Silo 真实验收可设置 `AWS_S3_TEST_ENV=/绝对路径/测试凭据.env npm run test:endpoint`。该文件需含 `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_DEFAULT_REGION`、`AWS_ENDPOINT_URL_S3`、`S3_BUCKET`；只允许测试目标 `https://s3.ravioncore.dev` / `app-storage` / `us-east-1`。脚本使用独立临时配置，不输出密钥或签名 URL，上传唯一 `s3-manager-acceptance/` 前缀对象并保留；旧 AWS 部分仍为隔离回归。通过 `AWS_S3_SMOKE_DIST` 可指定最终应用的 `app.asar`。
+Silo 实测可运行 `AWS_S3_TEST_ENV=/绝对路径/测试凭据.env npm run test:endpoint`。凭据文件需包含 `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_DEFAULT_REGION`、`AWS_ENDPOINT_URL_S3` 和 `S3_BUCKET`。脚本仅允许 `https://s3.ravioncore.dev`、区域 `us-east-1` 下的 `app-storage`、`private-assets` 或 `public-assets`，并会在 `s3-manager-acceptance/` 下留存独立测试对象。Silo 私有桶和公开桶的链接及文件读取已通过实测，AWS 默认连接通过隔离回归。
 
-## 构建安装包
+### 凭据与桌面网络
 
-```bash
-npm run electron:build:current                     # 当前平台与架构
-npm run electron:build:mac -- --arm64 --publish never  # Apple Silicon DMG
-npm run electron:build:mac -- --x64 --publish never    # Intel Mac DMG
-npm run electron:build:win -- --x64 --arm64 --publish never  # Windows 双架构 NSIS 安装包
-```
+访问密钥以明文保存在本机配置文件中，设置页不回填已保存的密钥。请保护配置文件、`.env` 和临时签名链接，避免将它们提交到仓库或写入公开日志。测试使用专用凭据，应用构建环境不应提供 `VUE_APP_*` 形式的密钥。
 
-产物目录：`dist_electron/`。
-
-Mac 的两种架构分别生成 DMG；Windows 的 x64 与 ARM64 合并为一个 NSIS 安装器。跨平台构建成功不等于目标系统实机验证；发布前应分别检查架构、签名状态、产物安全及实际安装运行。
-
-### macOS：DMG 与 Python
-
-打 DMG 时 **electron-builder / dmg-builder** 会调用 Python；默认路径曾为 `/usr/bin/python`，在较新 macOS 上已不存在。脚本里已设置 **`PYTHON_PATH=/usr/bin/python3`**（需 Xcode 命令行工具或系统 `python3`）。若仍报错，可用 `which python3` 查路径后临时设置 `PYTHON_PATH`。
-
-**依赖版本：** `package.json` 中的 **`overrides`** 将 `vue-cli-plugin-electron-builder` 内的 **electron-builder** 固定为 **26.15.3**（与顶层 devDependency 一致），避免插件使用旧版打包器；无需修改 `node_modules`。Electron 42 起首次运行才下载二进制；如需提前下载，可运行 `npx install-electron --no`。
-
-## 安全说明
-
-- **不要将** `.env`、配置文件或含密钥的链接提交到公开仓库。
-- 不要通过 `VUE_APP_*` 环境变量提供 AWS 凭证。应用运行时从本机连接配置读取凭证；构建端只允许注入必要的公开常量，发布前必须通过产物安全检查。
-- **下载**会通过应用内临时请求拉取对象；若你自行对外分享可访问链接，请留意桶策略与 CDN 权限。复制出的直链在未公开读时，浏览器直接打开可能 **403**。
-- 建议使用 **IAM 最小权限**；多连接时各环境分开 Key。
-- 渲染进程启用 `contextIsolation` / `sandbox`，禁用 `nodeIntegration`，preload 只提供配置读写接口。配置文件仍保存在原路径，不上传凭证。
-- 为保持无需配置 Bucket CORS 的桌面直连能力，目前仍保留 `webSecurity: false`。应用限制导航和弹窗、限制本地协议路径并设置 CSP，但这不等同于完整安全隔离。后续若要开启 Web 安全策略，需将 S3 请求迁至主进程或配置 Bucket CORS。
-- 生产依赖可通过 `npm audit --omit=dev --registry=https://registry.npmjs.org` 检查；旧 Vue CLI 开发工具链仍有审计告警，本次未宣称整个依赖树零漏洞。
-
-## 开源协议
-
-[MIT License](LICENSE)
+桌面端启用渲染进程沙箱和上下文隔离，preload 仅提供配置读写。为支持未配置 CORS 的 S3 服务，桌面端仍使用 `webSecurity: false`，并限制应用导航、弹窗和本地协议访问。
 
 ---
 
 ## English
 
-**S3 Manager** (formerly `aws-s3-manager`), a desktop S3 manager (Electron + Vue 3 + Element Plus). **Searchable profile switching**, **custom CDN base URL**, browse/upload/download/delete.
+**S3 Manager** is a desktop client for browsing, uploading and downloading files on AWS S3 and compatible storage. It supports multiple connections, custom S3 endpoints and temporary links for private files.
 
-The repository and new builds use the S3 Manager name. Current source supports a separate optional S3 API endpoint for each connection; an empty endpoint retains AWS defaults. Saved credentials are not prefilled in settings: leave blank to retain them or enter replacements. The file action menu also offers temporary signed links with a choice of 5 minutes, 15 minutes (default), 1 hour, 24 hours or 7 days; ordinary and batch link copying remain unchanged. Anyone with a temporary link can read the object until it expires, subject to credential validity and storage policies. Published v0.2.0 packages retain their original names and do not support custom endpoints or temporary link copying. Development takes place on `0.x` and merges into `main` after verification.
+[中文](#s3-文件管理器) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
 
-**Download:** [v0.2.0](https://github.com/kar1hsu/s3-manager/releases/tag/v0.2.0). On macOS 13+, choose `arm64.dmg` for Apple Silicon or `x64.dmg` for Intel. Open the DMG and drag the app into Applications. Both Mac builds are development-signed, not Apple-notarized; verify the source and release SHA-256 before allowing the app through macOS Privacy & Security. Do not disable system security checks. Existing local connection settings are preserved.
+### Download 0.3.0
 
-**Windows:** Windows 10 / 11, x64 or ARM64. `aws-s3-manager-0.2.0-windows-x64-arm64-setup.exe` contains both architectures and selects the appropriate one during installation. Run the installer and follow the setup wizard. It is **unsigned**, so SmartScreen may warn about an unknown publisher. Verify the download source and release SHA-256; do not disable SmartScreen or antivirus protection. These packages were cross-built on macOS and **have not been installation- or runtime-tested on a Windows machine**.
+| Platform | Installer |
+| --- | --- |
+| macOS 13 or later · Apple silicon | [s3-manager-0.3.0-macos-arm64.dmg][mac-arm64] |
+| macOS 13 or later · Intel | [s3-manager-0.3.0-macos-x64.dmg][mac-x64] |
+| Windows 10 / 11 · x64 or ARM64 | [s3-manager-0.3.0-windows-x64-arm64-setup.exe][win] |
 
-**Config:** The existing config path, browser storage key and application ID are retained for compatibility. `~/.aws-s3-manager-config.json` (v2 format with `profiles`). On Windows: `%USERPROFILE%\.aws-s3-manager-config.json`.
+[Release notes][release] · [SHA-256 checksums][checksums]
 
-**Develop:** Node.js 22.12+, then `npm install` and `npm run electron:serve`. Prebuilt apps do not require Node.js.
+On macOS, open the DMG and drag **S3 文件管理器** into **Applications**. The app uses an Apple Development signature and has no Apple notarization. If macOS blocks the first launch, check the download source and checksum before following the prompt in **System Settings → Privacy & Security**.
 
-**Build:** `npm run electron:build:mac -- --arm64 --publish never` or `--x64` for Mac; `npm run electron:build:win -- --x64 --arm64 --publish never` for the combined Windows installer.
+On Windows, run the installer. It selects x64 or ARM64 automatically. SmartScreen may flag the unsigned installer as having an unknown publisher. Check the download source and checksum first. The Windows installer was cross-built and awaits installation and runtime testing on Windows hardware.
 
-**License:** MIT. Rotate keys if credentials or config files leak.
+**Upgrading from AWS S3 文件管理器**. Quit the old app before installing. The renamed app reads your existing connections from `~/.aws-s3-manager-config.json` on macOS or `%USERPROFILE%\.aws-s3-manager-config.json` on Windows.
+
+### Connect and share files
+
+Enter the bucket name, region, Access Key ID and Secret Access Key in connection settings, then test and save. Leave **S3 Endpoint** blank for AWS, or enter the API URL provided by your S3-compatible service. Fill in **访问域名** only if you want a custom base URL for ordinary links, such as a CDN URL. Leave saved credential fields blank to keep them. Use `⌘ K` or `Ctrl K` to find and switch connections.
+
+- **Copy file link** uses the configured CDN URL, custom S3 endpoint, or default AWS object URL, in that order. The bucket or CDN determines whether the recipient can open it. Batch copying uses ordinary links.
+- **Copy temporary link** in the file’s more menu creates a signed read URL using the active S3 API endpoint. Choose 5 minutes, 15 minutes (default), 1 hour, 24 hours or 7 days. Anyone with the URL can read the object while the signature, credentials and storage policy allow it. [AWS presigned URL documentation][presigned]
+
+[Temporary link dialog](docs/images/temporary-link-0.3.0.png) · [Application screenshot](docs/images/files-0.3.0.png)
+
+### Develop, build and test
+
+Use Node.js 22.12+, then run `npm ci` and `npm run electron:serve`. Development takes place on `0.x`, and verified changes merge into `main`. The [build](#开发与构建) and [test](#验证) commands above cover both Mac installers, the combined Windows installer, and isolated Electron tests. Silo private and public buckets were tested against the live service. Regression tests for default AWS connections use an isolated fixture.
+
+Connection credentials are stored in plaintext in the local configuration file. Settings keep the credential inputs blank when editing a saved connection. Keep configuration files, environment files and signed URLs out of public logs and source control. The desktop app uses renderer sandboxing and context isolation, and keeps `webSecurity: false` to connect to S3 services without a CORS configuration.
+
+[release]: https://github.com/kar1hsu/s3-manager/releases/tag/v0.3.0
+[mac-arm64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-macos-arm64.dmg
+[mac-x64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-macos-x64.dmg
+[win]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-windows-x64-arm64-setup.exe
+[checksums]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/SHA256SUMS.txt
+[presigned]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html
