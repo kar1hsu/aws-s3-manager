@@ -70,7 +70,7 @@ if (require.main === module) {
   const targets = process.argv.slice(2)
   const checked = targets.length ? targets : [
     path.join(root, 'dist_electron/bundled'),
-    path.join(root, 'dist_electron/mac-arm64/AWS S3 文件管理器.app/Contents/Resources')
+    path.join(root, 'dist_electron/mac-arm64/S3 文件管理器.app/Contents/Resources')
   ]
   const result = inspectArtifactPaths(checked)
   if (result.findings.length) {

@@ -1,9 +1,9 @@
 {
-  "name": "aws-s3",
+  "name": "s3-manager",
   "version": "0.2.0",
   "private": true,
   "license": "MIT",
-  "description": "AWS S3 文件管理器",
+  "description": "S3 文件管理器",
   "keywords": [
     "electron",
     "vue",
@@ -14,12 +14,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/kar1hsu/aws-s3-manager"
+    "url": "https://github.com/kar1hsu/s3-manager"
   },
   "bugs": {
-    "url": "https://github.com/kar1hsu/aws-s3-manager/issues"
+    "url": "https://github.com/kar1hsu/s3-manager/issues"
   },
-  "homepage": "https://github.com/kar1hsu/aws-s3-manager#readme",
+  "homepage": "https://github.com/kar1hsu/s3-manager#readme",
   "author": "KarlXu",
   "overrides": {
     "vue-cli-plugin-electron-builder": {

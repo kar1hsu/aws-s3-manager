@@ -14,7 +14,7 @@ const wantPackedDevTools =
   process.env.ELECTRON_OPEN_DEVTOOLS === '1'
 
 // 设置应用名称
-app.name = 'AWS S3 文件管理器'
+app.name = 'S3 文件管理器'
 
 // 配置文件路径
 const configPath = path.join(os.homedir(), '.aws-s3-manager-config.json')

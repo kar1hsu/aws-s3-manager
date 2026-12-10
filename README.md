@@ -1,12 +1,14 @@
-# AWS S3 文件管理器
+# S3 文件管理器（s3-manager）
 
 [English](#english) · 基于 **Electron** + **Vue 3** + **Element Plus** 的桌面端 S3 管理工具。
+
+项目已由 `aws-s3-manager` 更名为 `s3-manager`，新构建的应用名称为「S3 文件管理器」。已发布的 0.2.0 安装包仍使用旧名称，下面保留其实际文件名；自定义 S3 Endpoint 将在 `0.x` 分支开发，0.2.0 尚不支持。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## 下载与安装（0.2.0）
 
-从 [v0.2.0 Release](https://github.com/kar1hsu/aws-s3-manager/releases/tag/v0.2.0) 下载与电脑架构对应的安装包。Mac 均要求 **macOS 13 Ventura 或以上**：
+从 [v0.2.0 Release](https://github.com/kar1hsu/s3-manager/releases/tag/v0.2.0) 下载与电脑架构对应的安装包。Mac 均要求 **macOS 13 Ventura 或以上**：
 
 - **Apple Silicon（M 系列芯片）**：选择文件名以 `arm64.dmg` 结尾的安装包。
 - **Intel Mac**：选择文件名以 `x64.dmg` 结尾的安装包；不要下载 Apple Silicon 版本。
@@ -57,6 +59,7 @@ Windows 安装器**未签名**，SmartScreen 可能显示未知发布者或风�
 ## 配置文件说明
 
 - 路径：**`~/.aws-s3-manager-config.json`**（Electron）或浏览器 localStorage（仅 `npm run serve`）。
+- 为兼容已有安装，更名后继续使用原配置文件路径、浏览器存储键 `aws-s3-manager-config` 和应用标识 `com.aws-s3.app`，无需重新填写连接。
 - 新版为 **`version: 2`**，含 `profiles` 数组与 `activeProfileId`；首次打开会自动把旧版单对象配置迁成一条连接。
 
 ## 环境要求
@@ -70,7 +73,11 @@ Windows 安装器**未签名**，SmartScreen 可能显示未知发布者或风�
 
 ## 开发
 
+`main` 为主分支，`0.x` 为 0 系列开发分支；功能完成并验证后合并回 `main`。
+
 ```bash
+git clone git@github.com:kar1hsu/s3-manager.git
+cd s3-manager
 npm install
 npm run electron:serve
 ```
@@ -97,8 +104,8 @@ Electron 的系统要求和废弃接口以[官方兼容变更说明](https://www
 
 - **快捷键**：**F12**，或 **Ctrl+Shift+I**（Windows/Linux），或 **Cmd+Option+I**（macOS）。
 - **启动参数**（需直接运行可执行文件，不要只双击 `.app` 外壳）：在可执行文件后加 `--devtools`。  
-  例（macOS，名称以你 `.app` 内 `MacOS` 下实际文件名为准）：  
-  `"/Applications/AWS S3 文件管理器.app/Contents/MacOS/AWS S3 文件管理器" --devtools`
+  例（更名后的 macOS 构建；0.2.0 仍使用旧应用名，名称以你 `.app` 内 `MacOS` 下实际文件名为准）：
+  `"/Applications/S3 文件管理器.app/Contents/MacOS/S3 文件管理器" --devtools`
 - **环境变量**：`ELECTRON_OPEN_DEVTOOLS=1` 同上一条一样从终端启动可执行文件时生效。
 
 仅 Web 预览（部分能力依赖 Electron）：
@@ -163,13 +170,15 @@ Mac 的两种架构分别生成 DMG；Windows 的 x64 与 ARM64 合并为一个 
 
 ## English
 
-Desktop **AWS S3** manager (Electron + Vue 3 + Element Plus). **Searchable profile switching**, **custom CDN base URL**, browse/upload/download/delete.
+**S3 Manager** (formerly `aws-s3-manager`), a desktop S3 manager (Electron + Vue 3 + Element Plus). **Searchable profile switching**, **custom CDN base URL**, browse/upload/download/delete.
 
-**Download:** [v0.2.0](https://github.com/kar1hsu/aws-s3-manager/releases/tag/v0.2.0). On macOS 13+, choose `arm64.dmg` for Apple Silicon or `x64.dmg` for Intel. Open the DMG and drag the app into Applications. Both Mac builds are development-signed, not Apple-notarized; verify the source and release SHA-256 before allowing the app through macOS Privacy & Security. Do not disable system security checks. Existing local connection settings are preserved.
+The repository and new builds use the S3 Manager name. Published v0.2.0 packages retain their original names and do not support custom S3 endpoints yet. Development takes place on `0.x` and merges into `main` after verification.
+
+**Download:** [v0.2.0](https://github.com/kar1hsu/s3-manager/releases/tag/v0.2.0). On macOS 13+, choose `arm64.dmg` for Apple Silicon or `x64.dmg` for Intel. Open the DMG and drag the app into Applications. Both Mac builds are development-signed, not Apple-notarized; verify the source and release SHA-256 before allowing the app through macOS Privacy & Security. Do not disable system security checks. Existing local connection settings are preserved.
 
 **Windows:** Windows 10 / 11, x64 or ARM64. `aws-s3-manager-0.2.0-windows-x64-arm64-setup.exe` contains both architectures and selects the appropriate one during installation. Run the installer and follow the setup wizard. It is **unsigned**, so SmartScreen may warn about an unknown publisher. Verify the download source and release SHA-256; do not disable SmartScreen or antivirus protection. These packages were cross-built on macOS and **have not been installation- or runtime-tested on a Windows machine**.
 
-**Config:** `~/.aws-s3-manager-config.json` (v2 format with `profiles`). On Windows: `%USERPROFILE%\.aws-s3-manager-config.json`.
+**Config:** The existing config path, browser storage key and application ID are retained for compatibility. `~/.aws-s3-manager-config.json` (v2 format with `profiles`). On Windows: `%USERPROFILE%\.aws-s3-manager-config.json`.
 
 **Develop:** Node.js 22.12+, then `npm install` and `npm run electron:serve`. Prebuilt apps do not require Node.js.
 

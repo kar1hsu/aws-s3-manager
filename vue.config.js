@@ -37,7 +37,8 @@ module.exports = {
         config.plugin('env').tap(args => [keepAllowedEnv(args[0], electronEnvKeys)])
       },
       builderOptions: {
-        productName: 'AWS S3 文件管理器',
+        productName: 'S3 文件管理器',
+        // 保持应用标识稳定，让已有安装继续识别为同一应用。
         appId: 'com.aws-s3.app',
         files: [
           "**/*",
@@ -87,7 +88,7 @@ module.exports = {
           installerHeaderIcon: 'public/icon.ico',
           createDesktopShortcut: true,
           createStartMenuShortcut: true,
-          shortcutName: 'AWS S3 文件管理器'
+          shortcutName: 'S3 文件管理器'
         }
       }
     }
