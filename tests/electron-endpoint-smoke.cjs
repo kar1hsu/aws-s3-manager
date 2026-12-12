@@ -190,12 +190,17 @@ if (!phase) {
             return walk(rootInstance.subTree)
           }
           // Keep fixture selectors deterministic on hosts with an English system locale.
-          const picker = document.querySelector('.language-picker select')
-          if (restart && (picker.value !== 'en-US' || document.documentElement.lang !== 'en-US')) throw new Error('Language not restored')
-          picker.value = 'zh-CN'
-          picker.dispatchEvent(new Event('change', { bubbles: true }))
-          await root.$nextTick()
-          window.endpointTest = { root, find, waitFor, ensure: (condition, message) => { if (!condition) throw new Error(message) } }
+          const chooseLanguage = async value => {
+            document.querySelector('.language-picker .el-select__wrapper').click()
+            const option = () => document.querySelector('.language-menu [data-locale="' + value + '"]')
+            await waitFor(() => option()?.offsetParent)
+            option().click()
+            await waitFor(() => !option().offsetParent && document.documentElement.lang === value)
+          }
+          const current = document.querySelector('.language-picker .el-select__placeholder').textContent.trim()
+          if (restart && (current !== 'English' || document.documentElement.lang !== 'en-US')) throw new Error('Language not restored')
+          await chooseLanguage('zh-CN')
+          window.endpointTest = { root, find, waitFor, chooseLanguage, ensure: (condition, message) => { if (!condition) throw new Error(message) } }
           await root.$router.push('/config')
           await waitFor(() => find('ConfigPage'))
         }, phase === 'restart')
@@ -222,13 +227,10 @@ if (!phase) {
             button.click()
             await waitFor(() => !find('ConfigPage').testing && find('ConfigPage').testResult)
             ensure(find('ConfigPage').testResult.success, 'connection test failed')
-            const picker = document.querySelector('.language-picker select')
-            picker.value = 'en-US'
-            picker.dispatchEvent(new Event('change', { bubbles: true }))
+            await window.endpointTest.chooseLanguage('en-US')
             await waitFor(() => document.querySelector('.save-state').textContent.includes('Connected.'))
             ensure(find('ConfigPage').form.bucketName === data.bucketName && find('ConfigPage').canTestForm, 'input lost during locale switch')
-            picker.value = 'zh-CN'
-            picker.dispatchEvent(new Event('change', { bubbles: true }))
+            await window.endpointTest.chooseLanguage('zh-CN')
             await waitFor(() => document.querySelector('.save-state').textContent.includes('连接成功'))
           }, config)
           step = 'save configuration and list'
@@ -428,11 +430,7 @@ if (!phase) {
         }
         if (phase === 'save') {
           step = 'persist English for next process'
-          await evaluate(() => {
-            const picker = document.querySelector('.language-picker select')
-            picker.value = 'en-US'
-            picker.dispatchEvent(new Event('change', { bubbles: true }))
-          })
+          await evaluate(() => window.endpointTest.chooseLanguage('en-US'))
           win.webContents.session.flushStorageData()
         }
         step = 'final checks'

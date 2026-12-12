@@ -46,7 +46,7 @@ The default expiry is **15 minutes**. You can also choose 5 minutes, 1 hour, 24 
 ## Connections and language
 
 - **Switch buckets** with `⌘ K` or `Ctrl K`. Search by connection name, bucket or region. Each connection remembers the last folder you opened.
-- **Change the language (0.3.1)** from the globe menu at the bottom left of the sidebar. Choose **System default**, **简体中文** or **English**. Changes apply immediately and persist across restarts. The default follows the system language, using Simplified Chinese for Chinese locales and English otherwise.
+- **Change the language (0.3.1)** from the [globe menu](docs/images/language-en-0.3.1.png) at the bottom left of the sidebar. Choose **System default**, **简体中文** or **English**. You can also use the arrow keys, then press `Enter` to confirm or `Esc` to cancel. Changes apply immediately and persist across restarts. The default follows the system language, using Simplified Chinese for Chinese locales and English otherwise.
 - **Sort connections (0.3.1)** under **Connections → Sort** when you have multiple connections. Drag rows, use the arrows or sort by name. **Save order** updates the quick switcher and keeps the active connection and any pending form edits.
 - **View credentials (0.3.1)** with the eye next to each field. Saved values are read-only while visible. Hide a value to enter a replacement, or leave it blank to keep it. Switching connections or leaving the window hides both fields.
 
