@@ -107,7 +107,7 @@ if (!phase) {
       step = 'fresh process restart'
       const restarted = await runChild('restart')
       console.log(JSON.stringify({ ok: true, mode: live ? 'live-silo' : 'isolated-fixture', bucket: config.bucketName, bundle, output, objectKey, sha256: checksum(bytes), first, restarted,
-        checks: 'settings input, HeadBucket, persistence, list/upload/download bytes, temporary link expiry and fetched bytes, ordinary URL behavior, saved profile order across a fresh Electron restart, legacy AWS fixture, empty saved credential inputs and accessibility tree' }))
+        checks: 'settings input, HeadBucket, persistence, list/upload/download bytes, temporary link expiry and fetched bytes, ordinary URL behavior, saved profile order across a fresh Electron restart, legacy AWS fixture, masked credential inputs and accessibility tree, isolated reveal and auto-hide' }))
       finish()
     } catch (error) {
       // runChild errors contain only one of the fixed step labels below.
@@ -311,6 +311,48 @@ if (!phase) {
           ensure(find('ConfigPage').form.accessKeyId === '' && find('ConfigPage').form.secretAccessKey === '', 'saved credentials populated in editable model')
           inputs[1].focus()
         })
+        if (!live) {
+          step = 'reveal and re-mask saved test credentials'
+          await evaluate(async () => {
+            const { root, find, ensure, waitFor } = window.endpointTest
+            const settings = find('ConfigPage')
+            const profile = root.$store.getters.activeProfile
+            const fields = [...document.querySelectorAll('.credential-input input')]
+            const toggles = [...document.querySelectorAll('.credential-toggle')]
+            const masked = input => input.type === 'password' && input.value === '' && !input.readOnly
+            ensure(fields.length === 2 && fields.every(masked) && fields[0].placeholder === fields[1].placeholder, 'expected empty masked fields')
+            ensure(toggles.length === 2 && toggles.every(button => !button.disabled && button.getAttribute('aria-label').startsWith('显示 ')), 'missing reveal controls')
+            toggles[0].click()
+            await waitFor(() => fields[0].type === 'text' && fields[0].value === profile.accessKeyId)
+            ensure(fields[0].readOnly && masked(fields[1]) && !settings.isDirty, 'saved ID reveal changed the form or revealed both fields')
+            toggles[0].click()
+            await waitFor(() => fields.every(masked))
+            toggles[1].click()
+            await waitFor(() => fields[1].type === 'text' && fields[1].value === profile.secretAccessKey)
+            ensure(fields[1].readOnly && masked(fields[0]) && !settings.form.secretAccessKey, 'saved secret copied to form')
+            window.dispatchEvent(new Event('blur'))
+            await waitFor(() => fields.every(masked))
+            const replace = async value => {
+              fields[1].value = value
+              fields[1].dispatchEvent(new Event('input', { bubbles: true }))
+              await root.$nextTick()
+            }
+            await replace('synthetic-replacement')
+            ensure(fields[1].type === 'password' && settings.isDirty, 'replacement not masked by default')
+            toggles[1].click()
+            await waitFor(() => fields[1].type === 'text')
+            ensure(!fields[1].readOnly && fields[1].value === 'synthetic-replacement', 'reveal did not prefer replacement')
+            toggles[1].click()
+            await waitFor(() => fields[1].type === 'password')
+            ensure(fields[1].value === 'synthetic-replacement', 'hiding discarded replacement')
+            toggles[1].click()
+            await waitFor(() => fields[1].type === 'text')
+            await replace('')
+            await waitFor(() => fields.every(masked))
+            ensure(!settings.isDirty && settings.credentials.secretAccessKey === profile.secretAccessKey, 'clearing the replacement changed saved credentials')
+          })
+        }
+        step = 'masked credential accessibility'
         win.webContents.debugger.attach('1.3')
         const tree = await win.webContents.debugger.sendCommand('Accessibility.getFullAXTree')
         const text = JSON.stringify(tree)
@@ -331,9 +373,14 @@ if (!phase) {
         }
         if (phase === 'restart') {
           step = 'legacy AWS connection regression'
-          await evaluate(async () => {
+          await evaluate(async data => {
             const { root, find, waitFor, ensure } = window.endpointTest
+            if (data.checkReveal) {
+              document.querySelector('.credential-toggle').click()
+              await waitFor(() => document.querySelector('.credential-input input').type === 'text')
+            }
             await find('ConfigPage').onSwitchProfile('legacy-aws')
+            ensure([...document.querySelectorAll('.credential-input input')].every(input => input.type === 'password' && !input.value), 'profile switch kept credentials visible')
             ensure(root.$store.getters.activeProfile.endpoint === '' && find('ConfigPage').form.endpoint === '', 'AWS inherited custom endpoint')
             const hosts = []
             const attach = client => {
@@ -362,7 +409,7 @@ if (!phase) {
             const inputs = [...document.querySelectorAll('.connection-form input[type="password"]')]
             ensure(inputs.length === 2 && inputs.every(input => input.value === ''), 'switch leaked saved credentials')
             await find('ConfigPage').onSwitchProfile('draft')
-          })
+          }, { checkReveal: !live })
         }
         step = 'final checks'
         ensure(blockedCount === 0, 'unexpected external request')

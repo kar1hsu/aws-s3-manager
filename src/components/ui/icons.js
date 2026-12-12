@@ -1,7 +1,7 @@
 import {
   ArrowDown, ArrowRight, ArrowUp, Back, Box, Check, CircleCheck, CircleCheckFilled,
   CircleCloseFilled, Clock, Close, Delete, Document, DocumentCopy,
-  Download, Edit, Files, Folder, FolderAdd, FolderOpened, InfoFilled,
+  Download, Edit, Files, Folder, FolderAdd, FolderOpened, Hide, InfoFilled,
   Link, Loading, Lock, MoreFilled, Picture, Plus, Refresh, Right,
   Search, Setting, Sort, Upload, VideoPause, View, Warning
 } from '@element-plus/icons-vue'
@@ -10,7 +10,7 @@ import {
 const icons = {
   ArrowDown, ArrowRight, ArrowUp, Back, Box, Check, CircleCheck, CircleCheckFilled,
   CircleCloseFilled, Clock, Close, Delete, Document, DocumentCopy,
-  Download, Edit, Files, Folder, FolderAdd, FolderOpened, InfoFilled,
+  Download, Edit, Files, Folder, FolderAdd, FolderOpened, Hide, InfoFilled,
   Link, Loading, Lock, MoreFilled, Picture, Plus, Refresh, Right,
   Search, Setting, Sort, Upload, VideoPause, View, Warning
 }

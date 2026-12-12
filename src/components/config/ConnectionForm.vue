@@ -25,12 +25,19 @@
       <h3 class="section-heading">访问凭证</h3>
       <div class="field-grid">
         <el-form-item label="Access Key ID" required>
-          <el-input :model-value="modelValue.accessKeyId" type="password" :placeholder="hasSavedAccessKey ? '已保存，留空保留；输入新值替换' : '输入 Access Key ID'" autocomplete="off" @update:model-value="update('accessKeyId', $event)" />
+          <CredentialInput
+            label="Access Key ID" :model-value="modelValue.accessKeyId" :saved-value="savedAccessKey"
+            :disabled="disabled" @update:model-value="update('accessKeyId', $event)"
+          />
         </el-form-item>
         <el-form-item label="Secret Access Key" required>
-          <el-input :model-value="modelValue.secretAccessKey" type="password" :placeholder="hasSavedSecretKey ? '已保存，留空保留；输入新值替换' : '输入 Secret Access Key'" autocomplete="new-password" @update:model-value="update('secretAccessKey', $event)" />
+          <CredentialInput
+            label="Secret Access Key" :model-value="modelValue.secretAccessKey" :saved-value="savedSecretKey"
+            :disabled="disabled" autocomplete="new-password" @update:model-value="update('secretAccessKey', $event)"
+          />
         </el-form-item>
       </div>
+      <p v-if="savedAccessKey || savedSecretKey" class="field-hint credential-hint">点击眼睛可查看已保存的凭据。隐藏后输入新值可替换，留空则保留原值。</p>
     </section>
 
     <section class="form-section">
@@ -44,13 +51,16 @@
 </template>
 
 <script>
+import CredentialInput from './CredentialInput.vue'
+
 export default {
   name: 'ConnectionForm',
+  components: { CredentialInput },
   props: {
     modelValue: { type: Object, required: true },
     regions: { type: Array, default: () => [] },
-    hasSavedAccessKey: Boolean,
-    hasSavedSecretKey: Boolean,
+    savedAccessKey: String,
+    savedSecretKey: String,
     disabled: Boolean
   },
   emits: ['update:modelValue', 'save'],
@@ -71,5 +81,6 @@ export default {
 .connection-form :deep(.el-form-item.is-required .el-form-item__label::before) { color: var(--accent); }
 .connection-form :deep(.el-select) { display: block; width: 100%; }
 .field-hint { margin: 7px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.credential-hint { margin: -6px 0 13px; }
 @media (max-width: 640px) { .connection-form { padding: 0 18px; } .field-grid { grid-template-columns: 1fr; gap: 0; } }
 </style>
