@@ -27,7 +27,7 @@
 
 1. 打开「连接设置」，填写 Bucket 名称、存储区域、Access Key ID 和 Secret Access Key。先点「测试连接」，再保存。
 2. AWS S3 可以留空 **S3 Endpoint**。使用兼容存储时，填入服务商提供的 S3 API 地址，包括 `https://`。例如 Silo 使用 `https://s3.ravioncore.dev`、区域 `us-east-1` 和你的 Bucket 名称。API 请求采用路径风格。
-3. 如需用 CDN 或 CloudFront 生成普通链接，将基础 URL 填入 **访问域名**。配置页的凭据输入框留空会沿用已保存的值，输入新值才会替换。
+3. 如需用 CDN 或 CloudFront 生成普通链接，将基础 URL 填入 **访问域名**。凭据留空会沿用已保存的值，输入新值才会替换。开发版默认用圆点遮蔽已保存的凭据。点击字段右侧的眼睛可单独查看，再点隐藏。查看已保存的值时为只读，隐藏后可输入替换值。
 4. 在顶部选择器切换连接，可按名称、Bucket 或区域搜索。按 `⌘ K`（macOS）或 `Ctrl K`（Windows）打开选择器。
 5. **连接排序（开发版）**　有多个连接时，点击「连接设置」中的「排序」，拖动连接、用上下箭头微调，或按名称升序、降序排列。点击「保存排序」后，顶部选择器同步更新，重启后保留顺序。排序不会切换连接或保存表单里的其他修改。
 
@@ -90,7 +90,7 @@ Silo 实测可运行 `AWS_S3_TEST_ENV=/绝对路径/测试凭据.env npm run tes
 
 ### 凭据与桌面网络
 
-访问密钥以明文保存在本机配置文件中，设置页不回填已保存的密钥。请保护配置文件、`.env` 和临时签名链接，避免将它们提交到仓库或写入公开日志。测试使用专用凭据，应用构建环境不应提供 `VUE_APP_*` 形式的密钥。
+访问密钥以明文保存在本机配置文件中，设置页默认不将已保存的密钥填入输入框。切换连接或窗口失去焦点后，已显示的凭据会恢复遮蔽。请保护配置文件、`.env` 和临时签名链接，避免将它们提交到仓库或写入公开日志。测试使用专用凭据，应用构建环境不应提供 `VUE_APP_*` 形式的密钥。
 
 桌面端启用渲染进程沙箱和上下文隔离，preload 仅提供配置读写。为支持未配置 CORS 的 S3 服务，桌面端仍使用 `webSecurity: false`，并限制应用导航、弹窗和本地协议访问。
 
@@ -133,7 +133,7 @@ Enter the bucket name, region, Access Key ID and Secret Access Key in connection
 
 Use Node.js 22.12+, then run `npm ci` and `npm run electron:serve`. Development takes place on `0.x`, and verified changes merge into `main`. The [build](#开发与构建) and [test](#验证) commands above cover both Mac installers, the combined Windows installer, and isolated Electron tests. Silo private and public buckets were tested against the live service. Regression tests for default AWS connections use an isolated fixture.
 
-Connection credentials are stored in plaintext in the local configuration file. Settings keep the credential inputs blank when editing a saved connection. Keep configuration files, environment files and signed URLs out of public logs and source control. The desktop app uses renderer sandboxing and context isolation, and keeps `webSecurity: false` to connect to S3 services without a CORS configuration.
+Connection credentials are stored in plaintext in the local configuration file. Saved credentials stay out of the inputs by default. In development builds, click the eye on either field to show or hide its value. Saved values are read-only while visible. Hide a saved value to enter a replacement. Switching connections or leaving the window hides both fields. Keep configuration files, environment files and signed URLs out of public logs and source control. The desktop app uses renderer sandboxing and context isolation, and keeps `webSecurity: false` to connect to S3 services without a CORS configuration.
 
 [release]: https://github.com/kar1hsu/s3-manager/releases/tag/v0.3.0
 [mac-arm64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-macos-arm64.dmg

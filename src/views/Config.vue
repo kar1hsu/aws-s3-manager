@@ -30,11 +30,12 @@
         </div>
 
         <ConnectionForm
+          :key="activeProfileId"
           :model-value="form"
           :regions="regionOptions"
-          :has-saved-access-key="!!(activeProfile && activeProfile.accessKeyId)"
-          :has-saved-secret-key="!!(activeProfile && activeProfile.secretAccessKey)"
-          :disabled="saving || testing || switching"
+          :saved-access-key="activeProfile?.accessKeyId"
+          :saved-secret-key="activeProfile?.secretAccessKey"
+          :disabled="saving || testing || switching || orderVisible"
           @update:model-value="updateForm"
           @save="saveConfig"
         />
