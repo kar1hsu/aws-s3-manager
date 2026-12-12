@@ -53,7 +53,7 @@ app.whenReady().then(async () => {
     if (event.level === 'error' && !event.message.includes('ERR_BLOCKED_BY_CLIENT')) errors.push(event.message)
   })
   const evaluate = fn => win.webContents.executeJavaScript(`(${fn.toString()})()`)
-  const screenshot = async name => {
+  const screenshot = async (name, rect) => {
     // Hidden macOS windows may retain the previous compositor frame even when
     // the DOM has changed. Briefly reveal without focus and await actual paints.
     win.showInactive()
@@ -64,7 +64,7 @@ app.whenReady().then(async () => {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     })
     await new Promise(resolve => setTimeout(resolve, 450))
-    fs.writeFileSync(path.join(output, name + '.png'), (await win.webContents.capturePage()).toPNG())
+    fs.writeFileSync(path.join(output, name + '.png'), (await win.webContents.capturePage(rect)).toPNG())
     win.hide()
   }
   await win.loadURL('app://bundle/index.html#/')
@@ -140,11 +140,12 @@ app.whenReady().then(async () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__smoke.clipboard = text } } })
     document.execCommand = () => true
     const setLanguage = async value => {
-      const select = document.querySelector('.language-picker select')
-      select.value = value
-      select.dispatchEvent(new Event('change', { bubbles: true }))
+      document.querySelector('.language-picker .el-select__wrapper').click()
+      const option = () => document.querySelector('.language-menu [data-locale="' + value + '"]')
+      await waitFor(() => option()?.offsetParent)
+      option().click()
       await root.$nextTick()
-      await waitFor(() => document.documentElement.lang === (value === 'system' ? 'zh-CN' : value))
+      await waitFor(() => document.documentElement.lang === (value === 'system' ? 'zh-CN' : value) && !option().offsetParent)
     }
     window.__smoke = { root, find, assert, waitFor, calls, setLanguage }
     assert(typeof window.require === 'undefined' && typeof window.process === 'undefined' && typeof window.Buffer === 'undefined', 'renderer Node globals must remain disabled')
@@ -159,13 +160,41 @@ app.whenReady().then(async () => {
   })
   if (renderedVersion !== require('../package.json').version) throw new Error('Application version differs from package.json')
   await screenshot('01-files')
+  const showLanguageMenu = async name => {
+    const rect = await evaluate(async () => {
+      const { assert, waitFor } = window.__smoke
+      window.__smoke.step = 'sidebar language menu'
+      assert(!document.querySelector('.language-picker select'), 'language menu must not use a native select')
+      document.querySelector('.language-picker .el-select__wrapper').click()
+      const menu = document.querySelector('.language-menu')
+      await waitFor(() => menu.offsetParent && menu.hasAttribute('data-popper-placement'))
+      const bounds = menu.getBoundingClientRect()
+      const sidebar = document.querySelector('.app-sidebar').getBoundingClientRect()
+      assert(bounds.left >= sidebar.left && bounds.right <= sidebar.right && bounds.top > 0, 'language popover outside sidebar')
+      assert(menu.dataset.popperPlacement.startsWith('top'), 'language menu must open upward')
+      assert(getComputedStyle(menu).backgroundColor === 'rgb(45, 48, 55)', 'sidebar menu lost dark theme')
+      const options = [...menu.querySelectorAll('[role="option"]')]
+      assert(options.length === 3 && options.every(item => item.scrollWidth <= item.clientWidth), 'missing or clipped language choices')
+      const selected = menu.querySelector('[aria-selected="true"]')
+      assert(selected?.querySelector('.el-icon') && selected.dataset.locale === (localStorage.getItem('s3-manager.language') || 'system'), 'wrong selection mark')
+      const y = Math.floor(bounds.top) - 14
+      return { x: 0, y, width: sidebar.width, height: sidebar.bottom - y }
+    })
+    await screenshot(name, rect)
+  }
+  await showLanguageMenu('01-language-menu')
+  await evaluate(async () => {
+    const { waitFor } = window.__smoke
+    const input = document.querySelector('.language-picker [role="combobox"]')
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+    await waitFor(() => input.getAttribute('aria-expanded') === 'false' && !document.querySelector('.language-menu').offsetParent)
+  })
   await evaluate(async () => {
     const { root, find, assert, waitFor, setLanguage } = window.__smoke
     window.__smoke.step = 'system language and English file browser'
     const vm = find('FileList')
     const client = root.$store.getters.s3Instance
-    const select = document.querySelector('.language-picker select')
-    assert(select.value === 'system' && document.documentElement.lang === 'zh-CN', 'did not follow the system language')
+    assert(document.querySelector('.language-picker .el-select__placeholder').textContent.trim() === '跟随系统' && document.documentElement.lang === 'zh-CN', 'did not follow the system language')
     const previousDate = vm.formatDate('2026-10-21T08:00:00Z')
     await setLanguage('en-US')
     assert(document.title === 'S3 Manager' && document.querySelector('.sidebar-link').textContent.includes('Files'), 'English title or navigation missing')
@@ -493,10 +522,16 @@ app.whenReady().then(async () => {
   await screenshot('08-settings-compact')
   await evaluate(async () => { await window.__smoke.setLanguage('en-US') })
   await screenshot('08-settings-en-compact')
+  await showLanguageMenu('08-language-menu-en')
   await evaluate(async () => {
-    const { assert, setLanguage } = window.__smoke
+    const { assert, waitFor } = window.__smoke
     assert(document.documentElement.scrollWidth <= innerWidth, 'compact English settings overflow')
-    await setLanguage('zh-CN')
+    const input = document.querySelector('.language-picker [role="combobox"]')
+    const press = key => input.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true }))
+    press('Home')
+    press('ArrowDown')
+    press('Enter')
+    await waitFor(() => document.documentElement.lang === 'zh-CN' && input.getAttribute('aria-expanded') === 'false')
   })
   await evaluate(async () => {
     const { root, find, assert, waitFor } = window.__smoke
