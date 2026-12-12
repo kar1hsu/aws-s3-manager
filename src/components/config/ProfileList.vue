@@ -1,9 +1,9 @@
 <template>
-  <section class="profile-panel" aria-label="已保存的连接">
+  <section class="profile-panel" :aria-label="$t('config.saved')">
     <div class="profile-heading">
-      <h2>连接 <span>{{ profiles.length }}</span></h2>
+      <h2>{{ $t('config.list') }} <span>{{ profiles.length }}</span></h2>
       <button v-if="profiles.length > 1" type="button" class="sort-profiles" :disabled="disabled" aria-haspopup="dialog" @click="$emit('sort')">
-        <el-icon><Sort /></el-icon>排序
+        <el-icon><Sort /></el-icon>{{ $t('order.sort') }}
       </button>
     </div>
     <div class="profile-list">
@@ -17,15 +17,15 @@
         @click="$emit('select', profile.id)"
       >
         <span class="profile-detail">
-          <strong>{{ profile.name || '未命名连接' }}</strong>
-          <span>{{ profile.bucketName || '等待配置' }}</span>
+          <strong>{{ profile.name || $t('common.unnamed') }}</strong>
+          <span>{{ profile.bucketName || $t('common.incomplete') }}</span>
         </span>
         <el-icon v-if="profile.id === selectedId" class="selected-check"><Check /></el-icon>
       </button>
     </div>
-    <button class="add-profile" :disabled="disabled" @click="$emit('add')"><el-icon><Plus /></el-icon>新建连接</button>
+    <button class="add-profile" :disabled="disabled" @click="$emit('add')"><el-icon><Plus /></el-icon>{{ $t('config.new') }}</button>
     <div class="profile-footer">
-      <button class="remove-profile" title="删除当前连接" :disabled="disabled || profiles.length <= 1" @click="$emit('remove')"><el-icon><Delete /></el-icon>删除当前连接</button>
+      <button class="remove-profile" :title="$t('config.remove')" :disabled="disabled || profiles.length <= 1" @click="$emit('remove')"><el-icon><Delete /></el-icon>{{ $t('config.remove') }}</button>
     </div>
   </section>
 </template>

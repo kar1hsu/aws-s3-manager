@@ -59,7 +59,8 @@ const objectPath = endpoint.pathname.replace(/\/$/, '') + '/' + config.bucketNam
 const bucketPath = endpoint.pathname.replace(/\/$/, '') + '/' + config.bucketName
 os.homedir = () => output
 app.setPath('userData', path.join(output, phase || 'controller', 'user-data'))
-app.setPath('sessionData', path.join(output, phase || 'controller', 'session-data'))
+// The two child processes share only this test's browser storage, as on a normal relaunch.
+app.setPath('sessionData', path.join(output, phase ? 'desktop' : 'controller', 'session-data'))
 
 function finish(error) {
   if (finished) return
@@ -107,7 +108,7 @@ if (!phase) {
       step = 'fresh process restart'
       const restarted = await runChild('restart')
       console.log(JSON.stringify({ ok: true, mode: live ? 'live-silo' : 'isolated-fixture', bucket: config.bucketName, bundle, output, objectKey, sha256: checksum(bytes), first, restarted,
-        checks: 'settings input, HeadBucket, persistence, list/upload/download bytes, temporary link expiry and fetched bytes, ordinary URL behavior, saved profile order across a fresh Electron restart, legacy AWS fixture, masked credential inputs and accessibility tree, isolated reveal and auto-hide' }))
+        checks: 'settings input, HeadBucket, persistence, list/upload/download bytes, temporary link expiry and fetched bytes, ordinary URL behavior, language and saved profile order across a fresh Electron restart, legacy AWS fixture, masked credential inputs and accessibility tree, isolated reveal and auto-hide' }))
       finish()
     } catch (error) {
       // runChild errors contain only one of the fixed step labels below.
@@ -164,8 +165,8 @@ if (!phase) {
     const evaluate = (fn, args) => win.webContents.executeJavaScript(`(${fn.toString()})(${JSON.stringify(args)})`)
     win.webContents.once('did-finish-load', async () => {
       try {
-        step = 'load application'
-        await evaluate(async () => {
+        step = 'load application and restore language'
+        await evaluate(async restart => {
           const waitFor = async condition => {
             for (let i = 0; i < 300; i++) {
               if (condition()) return
@@ -188,10 +189,16 @@ if (!phase) {
             }
             return walk(rootInstance.subTree)
           }
+          // Keep fixture selectors deterministic on hosts with an English system locale.
+          const picker = document.querySelector('.language-picker select')
+          if (restart && (picker.value !== 'en-US' || document.documentElement.lang !== 'en-US')) throw new Error('Language not restored')
+          picker.value = 'zh-CN'
+          picker.dispatchEvent(new Event('change', { bubbles: true }))
+          await root.$nextTick()
           window.endpointTest = { root, find, waitFor, ensure: (condition, message) => { if (!condition) throw new Error(message) } }
           await root.$router.push('/config')
           await waitFor(() => find('ConfigPage'))
-        })
+        }, phase === 'restart')
         if (phase === 'save') {
           step = 'fill and test connection'
           await evaluate(async data => {
@@ -215,6 +222,14 @@ if (!phase) {
             button.click()
             await waitFor(() => !find('ConfigPage').testing && find('ConfigPage').testResult)
             ensure(find('ConfigPage').testResult.success, 'connection test failed')
+            const picker = document.querySelector('.language-picker select')
+            picker.value = 'en-US'
+            picker.dispatchEvent(new Event('change', { bubbles: true }))
+            await waitFor(() => document.querySelector('.save-state').textContent.includes('Connected.'))
+            ensure(find('ConfigPage').form.bucketName === data.bucketName && find('ConfigPage').canTestForm, 'input lost during locale switch')
+            picker.value = 'zh-CN'
+            picker.dispatchEvent(new Event('change', { bubbles: true }))
+            await waitFor(() => document.querySelector('.save-state').textContent.includes('连接成功'))
           }, config)
           step = 'save configuration and list'
           await evaluate(async () => {
@@ -410,6 +425,15 @@ if (!phase) {
             ensure(inputs.length === 2 && inputs.every(input => input.value === ''), 'switch leaked saved credentials')
             await find('ConfigPage').onSwitchProfile('draft')
           }, { checkReveal: !live })
+        }
+        if (phase === 'save') {
+          step = 'persist English for next process'
+          await evaluate(() => {
+            const picker = document.querySelector('.language-picker select')
+            picker.value = 'en-US'
+            picker.dispatchEvent(new Event('change', { bubbles: true }))
+          })
+          win.webContents.session.flushStorageData()
         }
         step = 'final checks'
         ensure(blockedCount === 0, 'unexpected external request')

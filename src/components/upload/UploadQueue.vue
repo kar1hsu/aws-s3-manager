@@ -1,10 +1,10 @@
 <template>
   <section class="upload-queue">
     <header class="queue-heading">
-      <div><h2>上传队列</h2><span class="queue-count">{{ files.length }}</span></div>
-      <el-button text :disabled="!files.length || uploading" @click="$emit('clear')">清空队列</el-button>
+      <div><h2>{{ $t('upload.queue') }}</h2><span class="queue-count">{{ files.length }}</span></div>
+      <el-button text :disabled="!files.length || uploading" @click="$emit('clear')">{{ $t('upload.clear') }}</el-button>
     </header>
-    <div v-if="files.length" class="queue-table" role="list" aria-label="待上传文件">
+    <div v-if="files.length" class="queue-table" role="list" :aria-label="$t('upload.pendingFiles')">
       <div v-for="file in files" :key="file.uid" class="queue-row" role="listitem">
         <div class="file-icon" :class="{ 'is-image': isImage(file.name) }"><el-icon><Picture v-if="isImage(file.name)" /><Document v-else /></el-icon></div>
         <div class="file-detail">
@@ -14,17 +14,18 @@
           <p v-if="file.error" class="file-error">{{ file.error }}</p>
         </div>
         <div class="file-actions">
-          <el-tooltip v-if="file.phase === 'success'" content="复制访问链接" placement="top"><el-button text icon="Link" aria-label="复制访问链接" @click="$emit('copy', file)" /></el-tooltip>
-          <el-button text :disabled="uploading" class="remove-action" @click="$emit('remove', file)">移除</el-button>
+          <el-tooltip v-if="file.phase === 'success'" :content="$t('upload.copy')" placement="top"><el-button text icon="Link" :aria-label="$t('upload.copy')" @click="$emit('copy', file)" /></el-tooltip>
+          <el-button text :disabled="uploading" class="remove-action" @click="$emit('remove', file)">{{ $t('upload.remove') }}</el-button>
         </div>
       </div>
     </div>
-    <EmptyState v-else class="queue-empty" icon="Files" title="暂无待上传文件" />
-    <footer v-if="files.length" class="queue-footer"><span>{{ completedCount }} 个已上传</span><span>{{ files.length - completedCount }} 个待处理</span></footer>
+    <EmptyState v-else class="queue-empty" icon="Files" :title="$t('upload.empty')" />
+    <footer v-if="files.length" class="queue-footer"><span>{{ $t('upload.completedCount', { count: completedCount }) }}</span><span>{{ $t('upload.pendingCount', { count: files.length - completedCount }) }}</span></footer>
   </section>
 </template>
 
 <script>
+import { t } from '@/i18n'
 import EmptyState from '@/components/ui/EmptyState.vue'
 
 export default {
@@ -40,7 +41,7 @@ export default {
       const unit = Math.min(Math.floor(Math.log(size) / Math.log(1024)), 3)
       return `${Number((size / Math.pow(1024, unit)).toFixed(unit ? 1 : 0))} ${['B', 'KB', 'MB', 'GB'][unit]}`
     },
-    phaseLabel(file) { return { pending: '待上传', success: '已上传', failed: '上传失败' }[file.phase] || `上传中 ${file.progress}%` },
+    phaseLabel(file) { return { pending: t('upload.pending'), success: t('upload.done'), failed: t('upload.failed') }[file.phase] || t('upload.percent', { progress: file.progress }) },
     phaseIcon(phase) { return { pending: 'Clock', success: 'CircleCheck', failed: 'Warning' }[phase] || 'Loading' }
   }
 }

@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 /**
  * 读写应用配置：Electron 下只使用隔离 preload 提供的有限接口。
  * 纯浏览器 dev 时用 localStorage
@@ -9,7 +11,7 @@ function getConfigBridge() {
   if (bridge) return bridge
   // Electron preload 加载异常时不能悄悄改存浏览器缓存，避免造成配置丢失的假象。
   if (window.location.protocol === 'app:' || /Electron\//.test(window.navigator.userAgent)) {
-    throw new Error('应用配置接口未加载，请重启应用')
+    throw new Error(t('config.noBridge'))
   }
   return null
 }
@@ -34,12 +36,12 @@ export async function saveAppConfig(config) {
     const plainConfig = JSON.parse(JSON.stringify(config))
     const ok = await configBridge.saveConfig(plainConfig)
     if (ok) return true
-    throw new Error('写入配置文件失败')
+    throw new Error(t('config.writeError'))
   }
   try {
     localStorage.setItem('aws-s3-manager-config', JSON.stringify(config))
     return true
   } catch (e) {
-    throw new Error('无法保存（非 Electron 且无 localStorage）')
+    throw new Error(t('config.noStorage'))
   }
 }

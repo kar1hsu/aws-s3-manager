@@ -1,8 +1,8 @@
 <template>
   <div class="page-upload">
-    <PageHeader title="上传文件">
+    <PageHeader :title="$t('app.upload')">
       <el-button icon="Back" :disabled="interactionLocked" @click="goToFiles">
-        返回文件
+        {{ $t('upload.back') }}
       </el-button>
     </PageHeader>
 
@@ -17,7 +17,7 @@
           @clear="handleClear"
         />
       </main>
-      <aside class="upload-sidebar" aria-label="上传设置">
+      <aside class="upload-sidebar" :aria-label="$t('upload.settings')">
         <UploadDestination
           v-model="directoryInput"
           :bucket="awsConfig.bucketName"
@@ -44,7 +44,7 @@
           @stop="stopRequested = true"
           @copy="copyUploadedLinks(completedFiles)"
         />
-        <p class="upload-note"><el-icon><InfoFilled /></el-icon><span>同名文件会被覆盖。使用 CDN 时，新内容可能需要等待缓存更新。</span></p>
+        <p class="upload-note"><el-icon><InfoFilled /></el-icon><span>{{ $t('upload.overwrite') }}</span></p>
       </aside>
     </div>
 
@@ -63,6 +63,7 @@
 </template>
 
 <script>
+import { t } from '@/i18n'
 import { mapGetters } from 'vuex'
 import { ListObjectsV2Command } from '@aws-sdk/client-s3'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -97,13 +98,16 @@ export default {
       selectedDirectory: null,
       uploadProgress: 0,
       uploadStatus: '',
-      uploadStatusText: '',
+      uploadMessage: null,
       currentFileName: '',
       totalFiles: 0,
       uploadedCount: 0
     }
   },
   computed: {
+    uploadStatusText() {
+      return this.uploadMessage ? t(this.uploadMessage.key, this.uploadMessage.params || {}) : ''
+    },
     ...mapGetters(['awsConfig', 's3Instance']),
     switchingProfile() { return Boolean(this.$store.state.switchingProfile) },
     interactionLocked() { return this.uploading || this.switchingProfile },
@@ -159,14 +163,14 @@ export default {
     },
     async confirmLeave(next) {
       if (this.uploading) {
-        this.$message.info('上传进行中，请等待完成，或选择「完成当前后停止」')
+        this.$message.info(t('upload.busy'))
         next(false)
         return
       }
       if (this.pendingFiles.length) {
         try {
-          await this.$confirm('离开后将清空未上传的文件，确定离开？', '还有待上传文件', {
-            confirmButtonText: '离开', cancelButtonText: '继续上传', type: 'warning', closeOnHashChange: false
+          await this.$confirm(t('upload.leavePrompt'), t('upload.leaveTitle'), {
+            confirmButtonText: t('upload.leave'), cancelButtonText: t('upload.continue'), type: 'warning', closeOnHashChange: false
           })
         } catch (e) { next(false); return }
       }
@@ -230,7 +234,7 @@ export default {
         resolve(nodes)
       } catch (e) {
         if (s3 === this.s3Instance && bucket === this.awsConfig.bucketName) {
-          this.$message.error('加载目录失败：' + e.message)
+          this.$message.error(t('upload.folderError', { error: e.message }))
         }
         resolve([])
       }
@@ -252,7 +256,7 @@ export default {
       if (this.interactionLocked) return
       if (this.fileList.some(item => item.name === file.name)) {
         this.fileList = this.fileList.slice()
-        this.$message.warning(`「${file.name}」已在队列中；如需替换，请先移除原项`)
+        this.$message.warning(t('upload.duplicate', { name: file.name }))
         return
       }
       this.fileList = [...this.fileList, { ...file, phase: 'pending', progress: 0, error: '', publicUrl: '' }]
@@ -262,19 +266,19 @@ export default {
       if (!this.interactionLocked) this.fileList = this.fileList.filter(item => item.uid !== file.uid)
     },
     phaseLabel(phase) {
-      return { pending: '待上传', success: '已上传', failed: '上传失败' }[phase] || '上传中'
+      return { pending: t('upload.pending'), success: t('upload.done'), failed: t('upload.failed') }[phase] || t('upload.running')
     },
     async copyUploadedLinks(files) {
       try {
         await copyToClipboard(files.map(file => file.publicUrl).join('\n'))
-        this.$message.success(`已复制 ${files.length} 个链接`)
-      } catch (error) { this.$message.error('复制失败：' + error.message) }
+        this.$message.success(t('upload.copied', { count: files.length }))
+      } catch (error) { this.$message.error(t('common.copyError', { error: error.message })) }
     },
     handleClear() {
       if (this.uploading) return
       this.fileList = []
       this.uploadStatus = ''
-      this.uploadStatusText = ''
+      this.uploadMessage = null
     },
     async handleUpload() {
       if (this.interactionLocked || !this.pendingFiles.length || !this.s3Instance) return
@@ -287,7 +291,7 @@ export default {
       this.stopRequested = false
       this.uploadProgress = 0
       this.uploadStatus = ''
-      this.uploadStatusText = '上传中…'
+      this.uploadMessage = { key: 'upload.starting' }
       this.totalFiles = files.length
       this.uploadedCount = 0
       this.currentFileName = ''
@@ -307,7 +311,7 @@ export default {
           file.progress = 0
           file.error = ''
           this.currentFileName = file.name
-          this.uploadStatusText = `上传中 ${i + 1}/${this.totalFiles}`
+          this.uploadMessage = { key: 'upload.progress', params: { index: i + 1, total: this.totalFiles } }
           try {
             const body = await resolveS3UploadBody(file.raw)
             const publicUrl = buildObjectUrl(config, key)
@@ -341,23 +345,26 @@ export default {
 
         if (this.stopRequested && this.pendingFiles.length && !failed.length) {
           this.uploadStatus = 'warning'
-          this.uploadStatusText = `已停止，剩余 ${this.pendingFiles.length} 个文件可继续上传`
+          this.uploadMessage = { key: 'upload.stopped', params: { count: this.pendingFiles.length } }
         } else if (failed.length === 0) {
           this.uploadStatus = 'success'
-          this.uploadStatusText = `已完成 ${this.totalFiles} 个文件`
-          this.$message.success('上传完成')
+          this.uploadMessage = { key: 'upload.finished', params: { count: this.totalFiles } }
+          this.$message.success(t('upload.complete'))
         } else {
           this.uploadStatus = 'exception'
-          this.uploadStatusText = `${this.uploadedCount} 个成功，${failed.length} 个失败${this.stopRequested ? '，已停止后续上传' : ''}`
+          this.uploadMessage = {
+            key: this.stopRequested ? 'upload.halted' : 'upload.result',
+            params: { done: this.uploadedCount, failed: failed.length }
+          }
           const first = failed[0]
           this.$message.error(
-            `部分失败（${failed.length} 个）：${first.name} — ${first.err}` +
+            t('upload.partial', { count: failed.length, name: first.name, error: first.err }) +
               (failed.length > 1 ? ' …' : '')
           )
         }
       } catch (e) {
         this.uploadStatus = 'exception'
-        this.uploadStatusText = '上传异常'
+        this.uploadMessage = { key: 'upload.exception' }
         this.$message.error(e.message)
       } finally {
         this.uploading = false

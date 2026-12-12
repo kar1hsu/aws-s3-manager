@@ -3,6 +3,7 @@
 </template>
 <script>
 const icons = {
+  globe: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0', 'M3 12h18', 'M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z'],
   folder: ['M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z'],
   upload: ['M12 16V3', 'm7 8 5-5 5 5', 'M4 15v5h16v-5'],
   settings: ['M4 7h16M4 17h16', 'M8 4v6M16 14v6'],

@@ -5,6 +5,7 @@
 </template>
 
 <script>
+import { t } from '@/i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import packageInfo from '../package.json'
 
@@ -29,7 +30,7 @@ export default {
         const path = getters.isConfigured ? '/files' : '/config'
         await this.$router.replace({ path, query: path === '/files' ? { path: getters.currentDirectory } : {} }).catch(() => {})
       } catch (error) {
-        this.$message.error(error.message || '切换配置失败')
+        this.$message.error(error.message || t('config.quickFailed'))
       } finally {
         this.switchingProfile = false
       }

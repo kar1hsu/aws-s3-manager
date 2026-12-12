@@ -131,6 +131,7 @@ async function createWindow() {
       // macOS 原生窗口按钮保留，标题栏背景交由页面与两侧区域统一。
       ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 12, y: 10 } } : {}),
       webPreferences: {
+        additionalArguments: ['--s3-system-language=' + (app.getPreferredSystemLanguages()[0] || app.getLocale())],
         preload: path.join(__dirname, 'preload.js'),
         nodeIntegration: false,
         contextIsolation: true,
@@ -196,7 +197,8 @@ async function createWindow() {
     })
   } catch (error) {
     console.error('创建窗口失败:', error)
-    dialog.showErrorBox('启动失败', `无法创建应用窗口: ${error.message}`)
+    const chinese = /^zh/i.test(app.getPreferredSystemLanguages()[0] || app.getLocale())
+    dialog.showErrorBox(chinese ? '启动失败' : 'Launch failed', chinese ? '无法创建应用窗口' : 'Could not create the app window.')
   }
 }
 

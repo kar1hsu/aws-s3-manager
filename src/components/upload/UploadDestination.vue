@@ -1,16 +1,16 @@
 <template>
   <section class="upload-destination">
-    <div class="section-heading"><h2>上传到</h2><el-button text :disabled="disabled" @click="$emit('browse')">浏览目录 <el-icon><ArrowRight /></el-icon></el-button></div>
-    <div class="bucket-label"><el-icon><Box /></el-icon><span :title="bucket">{{ bucket || '尚未选择 Bucket' }}</span></div>
-    <nav class="directory-crumbs" aria-label="目标目录">
-      <button type="button" :disabled="disabled" @click="$emit('root')"><el-icon><Folder /></el-icon>根目录</button>
+    <div class="section-heading"><h2>{{ $t('upload.to') }}</h2><el-button text :disabled="disabled" @click="$emit('browse')">{{ $t('upload.browse') }} <el-icon><ArrowRight /></el-icon></el-button></div>
+    <div class="bucket-label"><el-icon><Box /></el-icon><span :title="bucket">{{ bucket || $t('upload.noBucket') }}</span></div>
+    <nav class="directory-crumbs" :aria-label="$t('upload.target')">
+      <button type="button" :disabled="disabled" @click="$emit('root')"><el-icon><Folder /></el-icon>{{ $t('common.root') }}</button>
       <template v-for="(segment, index) in path" :key="index"><span class="crumb-divider">/</span><button type="button" :disabled="disabled" @click="$emit('navigate', index)">{{ segment }}</button></template>
     </nav>
-    <label for="upload-directory">目录路径</label>
-    <el-input id="upload-directory" :model-value="modelValue" :disabled="disabled" class="directory-input" placeholder="例如 image/game" @update:model-value="$emit('update:modelValue', $event)" @keyup.enter="$emit('apply')">
-      <template #append><el-button icon="Check" :disabled="disabled" aria-label="使用此目录" title="使用此目录" @click="$emit('apply')" /></template>
+    <label for="upload-directory">{{ $t('common.path') }}</label>
+    <el-input id="upload-directory" :model-value="modelValue" :disabled="disabled" class="directory-input" :placeholder="$t('upload.pathHint')" @update:model-value="$emit('update:modelValue', $event)" @keyup.enter="$emit('apply')">
+      <template #append><el-button icon="Check" :disabled="disabled" :aria-label="$t('common.useFolder')" :title="$t('common.useFolder')" @click="$emit('apply')" /></template>
     </el-input>
-    <p class="directory-hint">可以直接输入新目录，上传时自动创建。</p>
+    <p class="directory-hint">{{ $t('upload.autoCreate') }}</p>
   </section>
 </template>
 

@@ -1,10 +1,12 @@
+import { t } from '../i18n'
+
 /**
  * 使用标准 File/Blob API，兼容不再提供 File.path 的新版 Electron。
  * Uint8Array 同时受 SDK v3 的浏览器与 Node 上传实现支持，无需 Node 全局对象。
  */
 export async function resolveS3UploadBody(raw) {
   if (!raw) {
-    throw new Error('未找到文件数据，请重新选择文件')
+    throw new Error(t('upload.missing'))
   }
 
   if (typeof raw.arrayBuffer === 'function') {
@@ -12,7 +14,7 @@ export async function resolveS3UploadBody(raw) {
     return new Uint8Array(ab)
   }
 
-  throw new Error('无法读取该文件，请重新选择文件')
+  throw new Error(t('upload.unreadable'))
 }
 
 /**

@@ -1,16 +1,16 @@
 <template>
   <el-dialog
-    title="连接排序" class="profile-order-dialog" width="460px" append-to-body align-center
+    :title="$t('order.title')" class="profile-order-dialog" width="460px" append-to-body align-center
     :model-value="visible" :show-close="!saving" :close-on-press-escape="!saving" :close-on-click-modal="false"
     @open="reset" @update:model-value="$emit('update:visible', $event)"
   >
     <div class="order-tools">
-      <span>拖动连接或点击箭头调整顺序</span>
+      <span>{{ $t('order.hint') }}</span>
       <button type="button" class="sort-by-name" :disabled="saving" @click="sortByName">
-        {{ descending ? '按名称降序' : '按名称升序' }}
+        {{ descending ? $t('order.desc') : $t('order.asc') }}
       </button>
     </div>
-    <ol ref="list" class="order-list" aria-label="连接顺序" @dragend="endDrag" @dragleave="leaveList">
+    <ol ref="list" class="order-list" :aria-label="$t('order.label')" @dragend="endDrag" @dragleave="leaveList">
       <li
         v-for="(item, index) in items" :key="item.id"
         class="order-row" :class="{ dragging: dragging === index, 'drop-before': insertion === index, 'drop-end': insertion === items.length && index === items.length - 1 }"
@@ -22,26 +22,27 @@
         </svg>
         <div class="order-detail">
           <strong :title="item.name">{{ item.name }}</strong>
-          <span :title="item.bucketName">{{ item.bucketName || '等待配置' }}</span>
+          <span :title="item.bucketName">{{ item.bucketName || $t('common.incomplete') }}</span>
         </div>
         <button
-          type="button" class="move-up" title="上移" :aria-label="'上移 ' + item.name"
+          type="button" class="move-up" :title="$t('order.up')" :aria-label="$t('order.moveUp', { name: item.name })"
           :disabled="saving || index === 0" @click="move(index, index - 1, $event)"
         ><el-icon><ArrowUp /></el-icon></button>
         <button
-          type="button" class="move-down" title="下移" :aria-label="'下移 ' + item.name"
+          type="button" class="move-down" :title="$t('order.down')" :aria-label="$t('order.moveDown', { name: item.name })"
           :disabled="saving || index === items.length - 1" @click="move(index, index + 1, $event)"
         ><el-icon><ArrowDown /></el-icon></button>
       </li>
     </ol>
     <template #footer>
-      <el-button :disabled="saving" @click="$emit('update:visible', false)">取消</el-button>
-      <el-button type="primary" :loading="saving" :disabled="!changed" @click="$emit('save', items.map(item => item.id))">保存排序</el-button>
+      <el-button :disabled="saving" @click="$emit('update:visible', false)">{{ $t('common.cancel') }}</el-button>
+      <el-button type="primary" :loading="saving" :disabled="!changed" @click="$emit('save', items.map(item => item.id))">{{ $t('order.save') }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script>
+import { t, currentLocale } from '@/i18n'
 export default {
   name: 'ProfileOrderDialog',
   props: {
@@ -56,14 +57,14 @@ export default {
   },
   methods: {
     reset() {
-      this.items = this.profiles.map(({ id, name, bucketName }) => ({ id, name: name || '未命名连接', bucketName }))
+      this.items = this.profiles.map(({ id, name, bucketName }) => ({ id, name: name || t('common.unnamed'), bucketName }))
       this.descending = false
       this.endDrag()
       this.$nextTick(() => { this.$refs.list.scrollTop = 0 })
     },
     sortByName() {
       const direction = this.descending ? -1 : 1
-      const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })
+      const collator = new Intl.Collator(currentLocale(), { numeric: true, sensitivity: 'base' })
       this.items.sort((a, b) => direction * collator.compare(a.name, b.name))
       this.descending = !this.descending
       this.$refs.list.scrollTop = 0

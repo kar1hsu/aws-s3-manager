@@ -39,6 +39,7 @@ function load(relative, stubs = workflowStubs, moduleCache = cache) {
   mod.paths = Module._nodeModulePaths(path.dirname(filename))
   mod.require = request => {
     if (Object.prototype.hasOwnProperty.call(stubs, request)) return stubs[request]
+    if (request.startsWith('element-plus/es/locale/')) return require(request.replace('/es/', '/lib/'))
     if (request.startsWith('@/')) return load('src/' + request.slice(2), stubs, moduleCache)
     if (request.startsWith('.') && ['', '.js', '.vue'].includes(path.extname(request))) {
       return load(path.resolve(path.dirname(filename), request), stubs, moduleCache)
@@ -59,6 +60,26 @@ const Upload = load('src/views/UploadFile.vue').default
 const Files = load('src/views/FileList.vue').default
 const Config = load('src/views/Config.vue').default
 const App = load('src/App.vue').default
+test('locale selection respects manual overrides and detects Chinese system variants', () => {
+  const { resolveLocale } = load('src/i18n.js')
+  for (const language of ['zh', 'zh-CN', 'zh-Hant-TW', 'zh_HK']) assert.equal(resolveLocale('system', language), 'zh-CN')
+  for (const language of ['en-US', 'en-GB', 'de-DE', 'ja-JP']) assert.equal(resolveLocale('system', language), 'en-US')
+  assert.equal(resolveLocale('en-US', 'zh-CN'), 'en-US')
+  assert.equal(resolveLocale('zh-CN', 'en-US'), 'zh-CN')
+  assert.equal(resolveLocale('invalid', 'zh-CN'), 'zh-CN')
+})
+
+test('both language packs expose the same keys and interpolation variables', () => {
+  const zh = require('../src/locales/zh-CN.json')
+  const en = require('../src/locales/en-US.json')
+  const schema = messages => Object.fromEntries(Object.entries(messages).map(([key, value]) => {
+    if (typeof value === 'object') return [key, schema(value)]
+    assert.ok(value.trim())
+    return [key, [...new Set(value.match(/\{\w+\}/g))].sort()]
+  }))
+  assert.deepEqual(schema(zh), schema(en))
+})
+
 const migration = load('src/store/config-migrate.js')
 const { normalizeS3Endpoint } = load('src/utils/s3-endpoint.js')
 

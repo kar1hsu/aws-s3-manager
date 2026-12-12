@@ -37,7 +37,7 @@ app.whenReady().then(async () => {
   const bundledPreload = path.join(bundleDirectory, 'preload.js')
   const preload = fs.existsSync(bundledPreload) ? bundledPreload : path.resolve(__dirname, '../src/preload.js')
   win = new BrowserWindow({ width: 1200, height: 800, show: false, webPreferences: {
-    preload, nodeIntegration: false, contextIsolation: true, sandbox: true,
+    additionalArguments: ['--s3-system-language=zh-CN'], preload, nodeIntegration: false, contextIsolation: true, sandbox: true,
     webSecurity: false, allowRunningInsecureContent: false, backgroundThrottling: false
   } })
   const signedPreviews = []
@@ -139,9 +139,16 @@ app.whenReady().then(async () => {
     await waitFor(() => find('FileList') && !find('FileList').loading)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__smoke.clipboard = text } } })
     document.execCommand = () => true
-    window.__smoke = { root, find, assert, waitFor, calls }
+    const setLanguage = async value => {
+      const select = document.querySelector('.language-picker select')
+      select.value = value
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await root.$nextTick()
+      await waitFor(() => document.documentElement.lang === (value === 'system' ? 'zh-CN' : value))
+    }
+    window.__smoke = { root, find, assert, waitFor, calls, setLanguage }
     assert(typeof window.require === 'undefined' && typeof window.process === 'undefined' && typeof window.Buffer === 'undefined', 'renderer Node globals must remain disabled')
-    assert(JSON.stringify(Object.keys(window.electron)) === '["config"]', 'preload must expose only the configuration bridge')
+    assert(JSON.stringify(Object.keys(window.electron).sort()) === '["config","systemLanguage"]', 'unexpected preload API')
     assert(!document.querySelector('.bucket-info'), 'redundant sidebar bucket information must be removed')
     assert(document.querySelector('.sidebar-help .version').textContent.trim() === root.version, 'sidebar and application versions differ')
     assert(find('FileList').allRows.length === 4, 'file list failed')
@@ -152,6 +159,29 @@ app.whenReady().then(async () => {
   })
   if (renderedVersion !== require('../package.json').version) throw new Error('Application version differs from package.json')
   await screenshot('01-files')
+  await evaluate(async () => {
+    const { root, find, assert, waitFor, setLanguage } = window.__smoke
+    window.__smoke.step = 'system language and English file browser'
+    const vm = find('FileList')
+    const client = root.$store.getters.s3Instance
+    const select = document.querySelector('.language-picker select')
+    assert(select.value === 'system' && document.documentElement.lang === 'zh-CN', 'did not follow the system language')
+    const previousDate = vm.formatDate('2026-10-21T08:00:00Z')
+    await setLanguage('en-US')
+    assert(document.title === 'S3 Manager' && document.querySelector('.sidebar-link').textContent.includes('Files'), 'English title or navigation missing')
+    assert(vm.temporaryLinkDurations[1].label === '15 minutes' && vm.formatDate('2026-10-21T08:00:00Z') !== previousDate, 'expiry options or date locale did not change')
+    await waitFor(() => document.querySelector('.el-pagination').textContent.includes('page'))
+    assert(root.$store.getters.s3Instance === client && root.$store.getters.activeProfile.name === '生产资源' && vm.currentPath.join('/') === 'image/game', 'language changed the client, name or folder')
+    assert(localStorage.getItem('s3-manager.language') === 'en-US', 'language preference not saved')
+  })
+  await screenshot('01-files-en')
+  await evaluate(async () => {
+    const { assert, setLanguage, waitFor } = window.__smoke
+    await setLanguage('system')
+    await waitFor(() => document.querySelector('.el-pagination').textContent.includes('页'))
+    assert(!localStorage.getItem('s3-manager.language'), 'system mode retained explicit preference')
+  })
+  if (savedConfigurations.length) throw new Error('Changing language must not write connection data')
   await evaluate(async () => {
     const { find, assert, waitFor } = window.__smoke
     const vm = find('FileList')
@@ -279,6 +309,14 @@ app.whenReady().then(async () => {
   })
   await screenshot('03-upload-retry')
   await evaluate(async () => {
+    const { find, assert, setLanguage } = window.__smoke
+    await setLanguage('en-US')
+    const vm = find('UploadFile')
+    assert(vm.uploadStatusText === '1 uploaded, 1 failed' && vm.fileList.length === 2, 'switch lost upload results')
+    assert(document.querySelector('.upload-primary').textContent.includes('Retry'), 'retry action not localized')
+    await setLanguage('zh-CN')
+  })
+  await evaluate(async () => {
     const { root, find, assert, waitFor, calls } = window.__smoke
     window.__smoke.step = 'retry'
     const vm = find('UploadFile')
@@ -308,6 +346,19 @@ app.whenReady().then(async () => {
     assert(root.$route.path === '/config' && settings.isDirty, 'canceling lost unsaved edits')
   })
   await screenshot('04-settings')
+  await evaluate(async () => {
+    const { find, assert, setLanguage, waitFor } = window.__smoke
+    const vm = find('ConfigPage')
+    const toggle = document.querySelector('.credential-toggle')
+    toggle.click()
+    await waitFor(() => document.querySelector('.credential-input input').type === 'text')
+    await setLanguage('en-US')
+    await waitFor(() => document.querySelector('.credential-input input').value === '')
+    assert(toggle.getAttribute('aria-label') === 'Show Access Key ID', 'language switch must re-mask the key')
+    assert(vm.isDirty && vm.form.name === '未保存的修改', 'language switch discarded edited values')
+    assert(vm.regionOptions[0].label.includes('Virginia') && document.querySelector('.sort-profiles').textContent.includes('Sort'), 'settings did not change language')
+    await setLanguage('zh-CN')
+  })
   await evaluate(async () => {
     const { root, find, assert, waitFor } = window.__smoke
     window.__smoke.step = 'sort profiles by name and cancel'
@@ -440,6 +491,13 @@ app.whenReady().then(async () => {
     await waitFor(() => find('ConfigPage'))
   })
   await screenshot('08-settings-compact')
+  await evaluate(async () => { await window.__smoke.setLanguage('en-US') })
+  await screenshot('08-settings-en-compact')
+  await evaluate(async () => {
+    const { assert, setLanguage } = window.__smoke
+    assert(document.documentElement.scrollWidth <= innerWidth, 'compact English settings overflow')
+    await setLanguage('zh-CN')
+  })
   await evaluate(async () => {
     const { root, find, assert, waitFor } = window.__smoke
     window.__smoke.step = 'edit and save configuration through form'
@@ -476,7 +534,7 @@ app.whenReady().then(async () => {
   if (!savedConfigurations.some(config => config.profiles.some(profile => profile.name === '已更新配置'))) throw new Error('No updated configuration reached the isolated IPC handler')
   if (!signedPreviews.some(url => url.searchParams.get('response-content-type') === 'image/jpeg' && url.searchParams.get('X-Amz-Expires') === '300' && url.searchParams.has('X-Amz-Signature'))) throw new Error('Image preview did not use a real v3 inline signed URL')
   if (errors.length) throw new Error(errors.join('\n'))
-  console.log('PASS: Sandboxed Electron without Node globals, real SDK v3 upload/signing, filtering, preview, picker/removal, upload locking/retry, ordinary links, temporary link expiry/cancel/custom endpoint, folder restoration, unsaved-settings guard, profile sorting and retry, searchable profile switching, IPC save failure/retry, sidebar cleanup and compact layouts.')
+  console.log('PASS: Sandboxed Electron without Node globals, real SDK v3 upload/signing, filtering, preview, picker/removal, upload locking/retry, ordinary links, temporary link expiry/cancel/custom endpoint, folder restoration, unsaved-settings guard, system/English/Chinese switching, profile sorting and retry, searchable profile switching, IPC save failure/retry, sidebar cleanup and compact layouts.')
   console.log('Screenshots: ' + output)
   clearTimeout(timeout)
   app.exit(0)

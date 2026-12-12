@@ -2,22 +2,22 @@
   <div class="file-browser-table">
     <div class="list-summary" :class="{ 'has-selection': selectedCount }">
       <div v-if="selectedCount" class="selection-summary">
-        <span class="selection-count">已选 {{ selectedCount }} 项</span>
-        <el-button size="small" icon="Link" :disabled="!selectedFileCount" @click="$emit('copy-selected')">复制链接<span v-if="selectedFileCount"> · {{ selectedFileCount }}</span></el-button>
-        <el-button size="small" class="delete-selected" icon="Delete" @click="$emit('delete-selected')">删除</el-button>
-        <button type="button" class="clear-selection" @click="clearSelection">取消</button>
+        <span class="selection-count">{{ $t('files.selected', { count: selectedCount }) }}</span>
+        <el-button size="small" icon="Link" :disabled="!selectedFileCount" @click="$emit('copy-selected')">{{ $t('common.copy') }}<span v-if="selectedFileCount"> · {{ selectedFileCount }}</span></el-button>
+        <el-button size="small" class="delete-selected" icon="Delete" @click="$emit('delete-selected')">{{ $t('common.delete') }}</el-button>
+        <button type="button" class="clear-selection" @click="clearSelection">{{ $t('common.cancel') }}</button>
       </div>
-      <span v-else class="list-count"><strong>{{ total }}</strong> 个项目<span v-if="filtered" class="filtered-label"> · 筛选结果</span></span>
-      <el-select :model-value="sortBy" size="small" class="sort-select" aria-label="文件排序" @update:model-value="$emit('update:sortBy', $event)">
-        <el-option label="名称 A → Z" value="name" />
-        <el-option label="最近修改" value="time" />
-        <el-option label="文件大小" value="size" />
+      <span v-else class="list-count"><strong>{{ total }}</strong> {{ $t('files.items', total) }}<span v-if="filtered" class="filtered-label"> · {{ $t('files.filtered') }}</span></span>
+      <el-select :model-value="sortBy" size="small" class="sort-select" :aria-label="$t('files.sort')" @update:model-value="$emit('update:sortBy', $event)">
+        <el-option :label="$t('files.byName')" value="name" />
+        <el-option :label="$t('files.byTime')" value="time" />
+        <el-option :label="$t('common.fileSize')" value="size" />
       </el-select>
     </div>
 
     <el-table ref="table" :data="rows" row-key="Key" class="files-table" @selection-change="$emit('selection-change', $event)" @row-dblclick="openRow">
       <el-table-column type="selection" width="44" align="center" />
-      <el-table-column label="文件名称" min-width="230">
+      <el-table-column :label="$t('files.name')" min-width="230">
         <template #default="scope">
           <div class="file-item">
             <span class="file-symbol" :class="{ 'is-folder': presentation.isDirectory(scope.row), 'is-image': presentation.canPreview(scope.row) }"><el-icon><component :is="presentation.icon(scope.row)" /></el-icon></span>
@@ -30,13 +30,13 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="修改时间" min-width="144">
+      <el-table-column :label="$t('files.modified')" min-width="144">
         <template #default="scope"><span class="modified-date">{{ presentation.date(scope.row.LastModified) }}</span></template>
       </el-table-column>
-      <el-table-column label="大小" width="90" align="right">
+      <el-table-column :label="$t('files.size')" width="90" align="right">
         <template #default="scope"><span class="file-size">{{ presentation.isDirectory(scope.row) ? '—' : presentation.size(scope.row.Size) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" width="98" align="right">
+      <el-table-column :label="$t('files.actions')" width="98" align="right">
         <template #default="scope">
           <FileRowActions :row="scope.row" :directory="presentation.isDirectory(scope.row)" :previewable="presentation.canPreview(scope.row)" @copy-link="$emit('copy-link', $event)" @copy-temporary-link="$emit('copy-temporary-link', $event)" @copy-key="$emit('copy-key', $event)" @download="$emit('download', $event)" @preview="$emit('preview', $event)" @delete="$emit('delete', $event)" />
         </template>
@@ -45,7 +45,7 @@
     </el-table>
 
     <div class="list-footer">
-      <span class="list-hint"><el-icon><InfoFilled /></el-icon>点击图片名称即可预览</span>
+      <span class="list-hint"><el-icon><InfoFilled /></el-icon>{{ $t('files.previewHint') }}</span>
       <el-pagination :current-page="currentPage" :page-sizes="[10, 20, 50, 100]" :page-size="pageSize" layout="sizes, prev, pager, next" :total="total" @update:page-size="$emit('size-change', $event)" @update:current-page="$emit('page-change', $event)" />
     </div>
   </div>
