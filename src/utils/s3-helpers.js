@@ -1,3 +1,4 @@
+import { t, currentLocale } from '../i18n'
 import { normalizeS3Endpoint } from './s3-endpoint'
 import { DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3'
 
@@ -46,9 +47,9 @@ export async function listFolderContents(s3, bucket, pathSegments) {
   }
 
   const directories = [...dirMap.values()].sort((a, b) =>
-    a.Key.localeCompare(b.Key)
+    a.Key.localeCompare(b.Key, currentLocale())
   )
-  files.sort((a, b) => a.Key.localeCompare(b.Key))
+  files.sort((a, b) => a.Key.localeCompare(b.Key, currentLocale()))
   return { directories, files, truncated }
 }
 
@@ -77,7 +78,7 @@ export async function deleteObjectKeys(s3, bucket, keys) {
     }))
     if (result.Errors && result.Errors.length) {
       const first = result.Errors[0]
-      throw new Error(`${result.Errors.length} 个对象删除失败：${first.Key}（${first.Message || first.Code}）`)
+      throw new Error(t('files.objectError', { count: result.Errors.length, key: first.Key, error: first.Message || first.Code }))
     }
   }
 }
@@ -140,7 +141,7 @@ export function normalizeBaseUrl(value) {
   if (!text) return ''
   const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `https://${text}`)
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error('访问域名请使用 HTTP/HTTPS 地址，不包含账号、查询参数或片段')
+    throw new Error(t('config.invalidDomain'))
   }
   return url.href.replace(/\/+$/, '')
 }
@@ -159,7 +160,7 @@ export async function copyToClipboard(text) {
   document.body.appendChild(input)
   input.select()
   try {
-    if (!document.execCommand('copy')) throw new Error('无法访问剪贴板')
+    if (!document.execCommand('copy')) throw new Error(t('files.clipboard'))
   } finally {
     document.body.removeChild(input)
   }

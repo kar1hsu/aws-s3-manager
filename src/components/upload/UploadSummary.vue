@@ -1,7 +1,7 @@
 <template>
   <section class="upload-summary">
-    <p class="summary-stat">{{ files.length }} 个文件 <span>·</span> {{ totalSize }}</p>
-    <p v-if="completedCount" class="summary-detail">已完成 {{ completedCount }} 个，待处理 {{ pendingCount }} 个</p>
+    <p class="summary-stat">{{ $t('upload.count', { count: files.length }) }} <span>·</span> {{ totalSize }}</p>
+    <p v-if="completedCount" class="summary-detail">{{ $t('upload.summary', { done: completedCount, pending: pendingCount }) }}</p>
     <div v-if="uploading || status" class="upload-progress" aria-live="polite">
       <div class="progress-heading" :class="status"><span>{{ statusText }}</span><b>{{ progress }}%</b></div>
       <el-progress :percentage="progress" :status="status || undefined" :stroke-width="4" :show-text="false" />
@@ -9,11 +9,11 @@
     </div>
     <el-button class="upload-primary" type="primary" :loading="uploading" :disabled="disabled || !pendingCount || uploading" @click="$emit('upload')">
       <el-icon v-if="!uploading"><Upload /></el-icon>
-      {{ uploading ? '正在上传' : hasFailures ? '重试失败并继续' : '开始上传' }}<span v-if="pendingCount && !uploading" class="button-count">{{ pendingCount }}</span>
+      {{ uploading ? $t('upload.uploading') : hasFailures ? $t('upload.retry') : $t('upload.start') }}<span v-if="pendingCount && !uploading" class="button-count">{{ pendingCount }}</span>
     </el-button>
-    <el-button v-if="uploading" class="summary-secondary" :disabled="stopRequested || disabled" @click="$emit('stop')">{{ stopRequested ? '当前文件完成后停止' : '完成当前后停止' }}</el-button>
-    <el-button v-if="completedCount" class="summary-secondary" icon="Link" :disabled="uploading || disabled" @click="$emit('copy')">复制已上传链接</el-button>
-    <p v-if="hasFailures && !uploading" class="summary-hint">仅重试失败和待上传的文件。</p>
+    <el-button v-if="uploading" class="summary-secondary" :disabled="stopRequested || disabled" @click="$emit('stop')">{{ stopRequested ? $t('upload.stopping') : $t('upload.stop') }}</el-button>
+    <el-button v-if="completedCount" class="summary-secondary" icon="Link" :disabled="uploading || disabled" @click="$emit('copy')">{{ $t('upload.copyUploaded') }}</el-button>
+    <p v-if="hasFailures && !uploading" class="summary-hint">{{ $t('upload.retryHint') }}</p>
   </section>
 </template>
 

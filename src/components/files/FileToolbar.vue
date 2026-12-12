@@ -1,47 +1,47 @@
 <template>
   <div class="file-toolbar">
     <div class="directory-bar">
-      <button class="icon-control back-control" type="button" title="上一级目录" aria-label="上一级目录" :disabled="!currentPath.length || searchMode" @click="$emit('parent')">
+      <button class="icon-control back-control" type="button" :title="$t('files.parent')" :aria-label="$t('files.parent')" :disabled="!currentPath.length || searchMode" @click="$emit('parent')">
         <el-icon><Back /></el-icon>
       </button>
-      <nav class="directory-crumbs" aria-label="当前目录">
-        <button class="root-crumb" type="button" @click="$emit('root')"><el-icon><Box /></el-icon>{{ bucketName || '根目录' }}</button>
+      <nav class="directory-crumbs" :aria-label="$t('files.current')">
+        <button class="root-crumb" type="button" @click="$emit('root')"><el-icon><Box /></el-icon>{{ bucketName || $t('common.root') }}</button>
         <template v-for="(part, index) in currentPath" :key="index">
           <span class="crumb-divider">/</span>
           <button type="button" :class="{ 'current-crumb': index === currentPath.length - 1 }" @click="$emit('navigate-index', index)">{{ part }}</button>
         </template>
       </nav>
-      <button class="icon-control path-control" type="button" title="输入目录路径" aria-label="输入目录路径" :aria-expanded="pathVisible" @click="togglePath"><el-icon><Edit /></el-icon></button>
+      <button class="icon-control path-control" type="button" :title="$t('files.enterPath')" :aria-label="$t('files.enterPath')" :aria-expanded="pathVisible" @click="togglePath"><el-icon><Edit /></el-icon></button>
       <div class="directory-actions">
-        <el-tooltip content="刷新文件列表" placement="top">
-          <el-button class="refresh-control" icon="Refresh" aria-label="刷新文件列表" :loading="loading" @click="$emit('refresh')" />
+        <el-tooltip :content="$t('files.refresh')" placement="top">
+          <el-button class="refresh-control" icon="Refresh" :aria-label="$t('files.refresh')" :loading="loading" @click="$emit('refresh')" />
         </el-tooltip>
-        <el-button icon="FolderAdd" :disabled="searchMode || loading" @click="$emit('create-folder')">新建文件夹</el-button>
+        <el-button icon="FolderAdd" :disabled="searchMode || loading" @click="$emit('create-folder')">{{ $t('common.newFolder') }}</el-button>
       </div>
     </div>
 
     <div v-if="pathVisible" class="path-entry">
-      <span>前往目录</span>
-      <el-input ref="pathField" :model-value="pathInput" placeholder="例如 image/game/，按 Enter 前往" aria-label="目录路径" @update:model-value="$emit('update:pathInput', $event)" @keyup.enter="$emit('navigate', pathInput)">
-        <template #append><el-button icon="Right" @click="$emit('navigate', pathInput)">前往</el-button></template>
+      <span>{{ $t('files.goFolder') }}</span>
+      <el-input ref="pathField" :model-value="pathInput" :placeholder="$t('files.pathExample')" :aria-label="$t('common.path')" @update:model-value="$emit('update:pathInput', $event)" @keyup.enter="$emit('navigate', pathInput)">
+        <template #append><el-button icon="Right" @click="$emit('navigate', pathInput)">{{ $t('files.go') }}</el-button></template>
       </el-input>
-      <button class="icon-control" type="button" title="收起路径输入" aria-label="收起路径输入" @click="pathVisible = false"><el-icon><Close /></el-icon></button>
+      <button class="icon-control" type="button" :title="$t('files.hidePath')" :aria-label="$t('files.hidePath')" @click="pathVisible = false"><el-icon><Close /></el-icon></button>
     </div>
 
     <div class="search-bar">
       <div class="search-group">
-        <el-select :model-value="searchScope" class="scope-select" aria-label="搜索范围" @update:model-value="$emit('update:searchScope', $event)" @change="$emit('scope-change')">
-          <el-option label="当前目录" value="folder" />
-          <el-option label="全局前缀" value="global" />
+        <el-select :model-value="searchScope" class="scope-select" :aria-label="$t('files.scope')" @update:model-value="$emit('update:searchScope', $event)" @change="$emit('scope-change')">
+          <el-option :label="$t('files.current')" value="folder" />
+          <el-option :label="$t('files.global')" value="global" />
         </el-select>
-        <el-input :model-value="searchInput" :placeholder="searchScope === 'folder' ? '搜索当前目录中的文件…' : '输入对象前缀，如 image/game/'" clearable prefix-icon="Search" class="search-input" aria-label="搜索文件" @update:model-value="$emit('update:searchInput', $event)" @keyup.enter="$emit('search')" @clear="$emit('clear-search')" />
+        <el-input :model-value="searchInput" :placeholder="searchScope === 'folder' ? $t('files.searchHere') : $t('files.prefix')" clearable prefix-icon="Search" class="search-input" :aria-label="$t('files.searchLabel')" @update:model-value="$emit('update:searchInput', $event)" @keyup.enter="$emit('search')" @clear="$emit('clear-search')" />
       </div>
-      <el-button v-if="searchScope === 'global'" type="primary" @click="$emit('search')">搜索</el-button>
-      <el-checkbox :model-value="showObjectKey" class="key-toggle" :disabled="searchMode" @update:model-value="$emit('update:showObjectKey', $event)">完整 Key</el-checkbox>
+      <el-button v-if="searchScope === 'global'" type="primary" @click="$emit('search')">{{ $t('files.search') }}</el-button>
+      <el-checkbox :model-value="showObjectKey" class="key-toggle" :disabled="searchMode" @update:model-value="$emit('update:showObjectKey', $event)">{{ $t('files.fullKey') }}</el-checkbox>
     </div>
     <div v-if="searchMode" class="search-context">
-      <span><el-icon><Search /></el-icon>全局前缀 <code>{{ searchPrefix }}</code></span>
-      <button type="button" @click="$emit('clear-search')">退出搜索 <el-icon><Close /></el-icon></button>
+      <span><el-icon><Search /></el-icon>{{ $t('files.global') }} <code>{{ searchPrefix }}</code></span>
+      <button type="button" @click="$emit('clear-search')">{{ $t('files.exitSearch') }} <el-icon><Close /></el-icon></button>
     </div>
   </div>
 </template>

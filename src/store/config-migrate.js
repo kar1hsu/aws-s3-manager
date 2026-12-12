@@ -1,10 +1,12 @@
+import { t } from '../i18n'
+
 function genId() {
   return `p_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`
 }
 
 export const emptyProfile = () => ({
   id: genId(),
-  name: '默认连接',
+  name: t('config.default'),
   accessKeyId: '',
   secretAccessKey: '',
   region: 'us-east-1',
@@ -32,7 +34,7 @@ export function migrateFromDisk(raw) {
   const p = normalizeProfile({
     ...raw,
     id: genId(),
-    name: raw.name || '默认连接',
+    name: raw.name || t('config.default'),
     cdnBaseUrls: normalizeCdnList(raw)
   })
   return { profiles: [p], activeProfileId: p.id }
@@ -42,8 +44,8 @@ function normalizeCdnList(raw) {
   const list = []
   if (raw.cdnBaseUrls && Array.isArray(raw.cdnBaseUrls)) {
     for (const u of raw.cdnBaseUrls) {
-      const t = (u || '').trim().replace(/\/$/, '')
-      if (t) list.push(t)
+      const normalized = (u || '').trim().replace(/\/$/, '')
+      if (normalized) list.push(normalized)
     }
   }
   const legacy = (raw.url || '').trim().replace(/\/$/, '')
@@ -55,7 +57,7 @@ function normalizeProfile(p) {
   const id = p.id || genId()
   return {
     id,
-    name: (p.name || '未命名').slice(0, 64),
+    name: (p.name || t('config.unnamed')).slice(0, 64),
     accessKeyId: p.accessKeyId != null ? String(p.accessKeyId) : '',
     secretAccessKey: p.secretAccessKey != null ? String(p.secretAccessKey) : '',
     region: p.region || 'us-east-1',

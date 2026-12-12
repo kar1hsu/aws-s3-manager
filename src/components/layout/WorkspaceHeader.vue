@@ -1,7 +1,7 @@
 <template>
   <header class="workspace-header">
-    <div class="connection-control" :title="locked ? '请先完成当前操作或清空待上传文件' : '快速切换配置（⌘ K / Ctrl K）'">
-      <label for="active-profile" class="connection-label">当前配置</label>
+    <div class="connection-control" :title="locked ? $t('app.blocked') : $t('app.shortcut')">
+      <label for="active-profile" class="connection-label">{{ $t('app.current') }}</label>
       <el-select
         id="active-profile"
         ref="profile"
@@ -12,25 +12,25 @@
         size="small"
         class="header-profile"
         popper-class="profile-menu"
-        placeholder="选择配置"
-        aria-label="快速切换配置"
+        :placeholder="$t('app.choose')"
+        :aria-label="$t('app.switch')"
         @update:model-value="$emit('switch-profile', $event)"
         @visible-change="query = ''"
       >
         <el-option v-for="profile in filteredProfiles" :key="profile.id" :label="profile.name" :value="profile.id">
           <div class="profile-option">
-            <div><strong>{{ profile.name }}</strong><span>{{ profile.bucketName || '尚未配置 Bucket' }}<template v-if="profile.bucketName"> · {{ profile.region }}</template></span></div>
+            <div><strong>{{ profile.name }}</strong><span>{{ profile.bucketName || $t('app.missingBucket') }}<template v-if="profile.bucketName"> · {{ profile.region }}</template></span></div>
             <el-icon v-if="profile.id === activeProfileId"><Check /></el-icon>
           </div>
         </el-option>
       </el-select>
     </div>
-    <span class="active-bucket" :title="awsConfig.bucketName"><AppIcon name="bucket" :size="15" />{{ awsConfig.bucketName || '未配置存储桶' }}</span>
+    <span class="active-bucket" :title="awsConfig.bucketName"><AppIcon name="bucket" :size="15" />{{ awsConfig.bucketName || $t('app.noBucket') }}</span>
     <div class="header-actions">
-      <span v-if="locked" class="operation-lock"><el-icon><Lock /></el-icon>当前操作完成后可切换</span>
-      <span v-else class="switch-shortcut" title="快速切换配置">{{ shortcut }}</span>
-      <el-button v-if="$route.name !== 'Config'" text icon="Setting" @click="openSettings">管理配置</el-button>
-      <span v-else class="local-label"><el-icon><Lock /></el-icon>本机配置</span>
+      <span v-if="locked" class="operation-lock"><el-icon><Lock /></el-icon>{{ $t('app.wait') }}</span>
+      <span v-else class="switch-shortcut" :title="$t('app.switch')">{{ shortcut }}</span>
+      <el-button v-if="$route.name !== 'Config'" text icon="Setting" @click="openSettings">{{ $t('app.manage') }}</el-button>
+      <span v-else class="local-label"><el-icon><Lock /></el-icon>{{ $t('app.local') }}</span>
     </div>
   </header>
 </template>

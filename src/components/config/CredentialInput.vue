@@ -3,7 +3,7 @@
     class="credential-input" :class="{ 'has-saved-value': !!savedValue }"
     :model-value="showingSaved ? savedValue : modelValue"
     :type="visible ? 'text' : 'password'" :readonly="showingSaved"
-    :placeholder="savedValue ? '••••••••••••••••' : '输入 ' + label"
+    :placeholder="savedValue ? '••••••••••••••••' : $t('config.enter', { label })"
     :autocomplete="autocomplete" autocapitalize="off" autocorrect="off" :spellcheck="false"
     @update:model-value="update" @keydown.esc="hide"
   >
@@ -20,6 +20,7 @@
 </template>
 
 <script>
+import { t } from '@/i18n'
 export default {
   name: 'CredentialInput',
   props: {
@@ -34,9 +35,10 @@ export default {
   computed: {
     // 已保存的凭据仅在明确请求查看时显示，始终与待保存的输入分开。
     showingSaved() { return this.visible && !this.modelValue && !!this.savedValue },
-    action() { return (this.visible ? '隐藏 ' : '显示 ') + this.label }
+    action() { return t(this.visible ? 'config.hide' : 'config.show', { label: this.label }) }
   },
   watch: {
+    '$i18n.locale': 'hide',
     disabled(value) { if (value) this.hide() }
   },
   mounted() {

@@ -11,6 +11,13 @@ function loadSource(relative) {
   const mod = new Module(filename, module)
   mod.filename = filename
   mod.paths = Module._nodeModulePaths(path.dirname(filename))
+  const originalRequire = mod.require.bind(mod)
+  mod.require = request => {
+    if (request.startsWith('.') && !path.extname(request)) {
+      return loadSource(path.resolve(path.dirname(filename), request + '.js'))
+    }
+    return originalRequire(request)
+  }
   mod._compile(transformSync(fs.readFileSync(filename, 'utf8'), {
     filename, babelrc: false, configFile: false,
     plugins: ['@babel/plugin-transform-modules-commonjs']
@@ -72,9 +79,13 @@ test('File/Blob upload body needs neither File.path nor renderer Node globals', 
   const source = fs.readFileSync(path.resolve(__dirname, '../src/utils/upload-body.js'), 'utf8')
   const vm = require('node:vm')
   const context = vm.createContext({ Uint8Array, ArrayBuffer, Error, exports: {} })
+  // Resolve the language module at bundle time. The upload itself runs without Node globals.
+  const locale = loadSource('src/i18n.js')
+  context.require = id => { assert.equal(id, '../i18n'); return locale }
   vm.runInContext(transformSync(source, {
     babelrc: false, configFile: false, plugins: ['@babel/plugin-transform-modules-commonjs']
   }).code, context)
+  delete context.require
   assert.equal(vm.runInContext('typeof Buffer + ":" + typeof require + ":" + typeof process', context), 'undefined:undefined:undefined')
   const bytes = new Uint8Array([137, 80, 78, 71])
   const body = await context.exports.resolveS3UploadBody({ arrayBuffer: async () => bytes.buffer })

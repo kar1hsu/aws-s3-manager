@@ -2,34 +2,36 @@
   <aside class="app-sidebar">
     <div class="sidebar-brand">
       <img :src="`${publicPath}icon.png`" alt="" class="app-icon" />
-      <strong>S3 文件管理</strong>
+      <strong>{{ $t('app.brand') }}</strong>
     </div>
-    <nav class="sidebar-nav" aria-label="主导航">
+    <nav class="sidebar-nav" :aria-label="$t('app.nav')">
       <router-link v-for="item in items" :key="item.to" :to="item.to" class="sidebar-link" active-class="is-active">
-        <AppIcon :name="item.icon" :size="18" /><span>{{ item.label }}</span>
-        <span v-if="item.to === '/upload' && $store.state.hasPendingUploads" class="pending-dot" title="有待上传文件" />
+        <AppIcon :name="item.icon" :size="18" /><span>{{ $t(item.label) }}</span>
+        <span v-if="item.to === '/upload' && $store.state.hasPendingUploads" class="pending-dot" :title="$t('app.pending')" />
       </router-link>
     </nav>
     <div class="sidebar-bottom">
-      <button class="sidebar-help" @click="$emit('help')"><AppIcon name="help" :size="17" /><span>使用帮助</span><span class="version">{{ version }}</span></button>
+      <LanguagePicker />
+      <button class="sidebar-help" @click="$emit('help')"><AppIcon name="help" :size="17" /><span>{{ $t('app.help') }}</span><span class="version">{{ version }}</span></button>
     </div>
   </aside>
 </template>
 
 <script>
+import LanguagePicker from './LanguagePicker.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 export default {
   name: 'AppSidebar',
-  components: { AppIcon },
+  components: { AppIcon, LanguagePicker },
   props: { version: String },
   emits: ['help'],
   data: () => ({
     publicPath: process.env.BASE_URL,
     items: [
-      { to: '/files', label: '文件浏览', icon: 'folder' },
-      { to: '/upload', label: '上传文件', icon: 'upload' },
-      { to: '/config', label: '连接设置', icon: 'settings' }
+      { to: '/files', label: 'app.files', icon: 'folder' },
+      { to: '/upload', label: 'app.upload', icon: 'upload' },
+      { to: '/config', label: 'app.config', icon: 'settings' }
     ]
   })
 }

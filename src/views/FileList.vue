@@ -1,10 +1,10 @@
 <template>
   <div class="page-files">
-    <PageHeader title="文件浏览">
-      <el-button type="primary" icon="Upload" :disabled="searchMode || loading" @click="goUploadHere">上传文件</el-button>
+    <PageHeader :title="$t('app.files')">
+      <el-button type="primary" icon="Upload" :disabled="searchMode || loading" @click="goUploadHere">{{ $t('app.upload') }}</el-button>
     </PageHeader>
 
-    <section v-loading="loading" class="files-panel" aria-label="文件浏览器">
+    <section v-loading="loading" class="files-panel" :aria-label="$t('files.browser')">
       <FileToolbar
         :current-path="currentPath"
         :bucket-name="awsConfig.bucketName"
@@ -26,7 +26,7 @@
         @clear-search="clearSearch"
       />
 
-      <el-alert v-if="listTruncated" title="对象数量较多，当前仅显示部分结果。可输入更具体的路径或前缀查找。" type="warning" :closable="false" show-icon class="alert-truncated" />
+      <el-alert v-if="listTruncated" :title="$t('files.truncated')" type="warning" :closable="false" show-icon class="alert-truncated" />
 
       <FileTable
         ref="table"
@@ -56,11 +56,11 @@
         <template #empty>
           <EmptyState
             icon="FolderOpened"
-            :title="searchMode || searchInput ? '没有匹配的文件' : '当前目录为空'"
-            :description="searchMode || searchInput ? '更改搜索内容，或清除筛选。' : ''"
+            :title="searchMode || searchInput ? $t('files.noMatches') : $t('files.empty')"
+            :description="searchMode || searchInput ? $t('files.tryAgain') : ''"
           >
-            <el-button v-if="searchMode || searchInput" @click="clearSearch">清除筛选</el-button>
-            <el-button v-else type="primary" icon="Upload" @click="goUploadHere">上传文件</el-button>
+            <el-button v-if="searchMode || searchInput" @click="clearSearch">{{ $t('files.clear') }}</el-button>
+            <el-button v-else type="primary" icon="Upload" @click="goUploadHere">{{ $t('app.upload') }}</el-button>
           </EmptyState>
         </template>
       </FileTable>
@@ -77,34 +77,35 @@
       @download="handleDownload"
     />
 
-    <el-dialog v-model="temporaryLinkVisible" title="复制临时链接" width="min(420px, 90%)" class="temporary-link-dialog" append-to-body>
+    <el-dialog v-model="temporaryLinkVisible" :title="$t('common.temp')" width="min(420px, 90%)" class="temporary-link-dialog" append-to-body>
       <p class="temporary-link-file">{{ temporaryLinkRow ? getDisplayName(temporaryLinkRow) : '' }}</p>
       <el-form label-position="top">
-        <el-form-item label="有效期">
-          <el-select v-model="temporaryLinkExpiresIn" aria-label="临时链接有效期" :disabled="copyingTemporaryLink" style="width: 100%">
+        <el-form-item :label="$t('link.expires')">
+          <el-select v-model="temporaryLinkExpiresIn" :aria-label="$t('link.duration')" :disabled="copyingTemporaryLink" style="width: 100%">
             <el-option v-for="duration in temporaryLinkDurations" :key="duration.value" :label="duration.label" :value="duration.value" />
           </el-select>
         </el-form-item>
       </el-form>
-      <p class="temporary-link-note">持有链接的人可在有效期内访问此文件，请仅分享给可信的人。</p>
+      <p class="temporary-link-note">{{ $t('link.notice') }}</p>
       <template #footer>
-        <el-button @click="temporaryLinkVisible = false">取消</el-button>
-        <el-button type="primary" :loading="copyingTemporaryLink" @click="copyTemporaryLink">复制临时链接</el-button>
+        <el-button @click="temporaryLinkVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="copyingTemporaryLink" @click="copyTemporaryLink">{{ $t('common.temp') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showCreateFolderDialog" title="新建文件夹" width="420px" append-to-body @opened="focusFolderName">
-      <p class="folder-location">创建位置 <span>{{ currentPath.length ? '/' + currentPath.join('/') + '/' : '/' }}</span></p>
-      <el-input ref="folderNameInput" v-model="newFolderName" placeholder="输入文件夹名称" aria-label="文件夹名称" @keyup.enter="createFolder" />
+    <el-dialog v-model="showCreateFolderDialog" :title="$t('common.newFolder')" width="420px" append-to-body @opened="focusFolderName">
+      <p class="folder-location">{{ $t('files.location') }} <span>{{ currentPath.length ? '/' + currentPath.join('/') + '/' : '/' }}</span></p>
+      <el-input ref="folderNameInput" v-model="newFolderName" :placeholder="$t('files.folderInput')" :aria-label="$t('files.folderName')" @keyup.enter="createFolder" />
       <template #footer>
-        <el-button @click="showCreateFolderDialog = false">取消</el-button>
-        <el-button type="primary" :loading="creatingFolder" @click="createFolder">创建文件夹</el-button>
+        <el-button @click="showCreateFolderDialog = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="creatingFolder" @click="createFolder">{{ $t('files.create') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script>
+import { t, currentLocale } from '@/i18n'
 import { mapGetters } from 'vuex'
 import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -153,17 +154,19 @@ export default {
       temporaryLinkRow: null,
       temporaryLinkExpiresIn: 900,
       copyingTemporaryLink: false,
-      temporaryLinkRequestId: 0,
-      temporaryLinkDurations: [
-        { label: '5 分钟', value: 300 },
-        { label: '15 分钟', value: 900 },
-        { label: '1 小时', value: 3600 },
-        { label: '24 小时', value: 86400 },
-        { label: '7 天', value: 604800 }
-      ]
+      temporaryLinkRequestId: 0
     }
   },
   computed: {
+    temporaryLinkDurations() {
+      return [
+        { label: t('link.five'), value: 300 },
+        { label: t('link.fifteen'), value: 900 },
+        { label: t('link.hour'), value: 3600 },
+        { label: t('link.day'), value: 86400 },
+        { label: t('link.week'), value: 604800 }
+      ]
+    },
     ...mapGetters(['awsConfig', 's3Instance']),
     s3() { return this.s3Instance },
     filePresentation() {
@@ -191,7 +194,7 @@ export default {
       if (this.sortBy === 'name') {
         return rows.sort((a, b) => {
           if (isDir(a) !== isDir(b)) return isDir(b) - isDir(a)
-          return this.getDisplayName(a).localeCompare(this.getDisplayName(b))
+          return this.getDisplayName(a).localeCompare(this.getDisplayName(b), currentLocale())
         })
       }
       if (this.sortBy === 'time') {
@@ -248,7 +251,7 @@ export default {
   },
   beforeRouteLeave(to, from, next) {
     if (this.$store.state.busyOperation || this.$store.state.switchingProfile) {
-      this.$message.info('请等待当前操作完成')
+      this.$message.info(t('files.wait'))
       next(false)
     } else next()
   },
@@ -301,7 +304,7 @@ export default {
         this.$nextTick(() => this.$refs.table && this.$refs.table.clearSelection())
       } catch (error) {
         if (id !== this.requestId) return
-        this.$message.error('加载失败：' + (error.message || error))
+        this.$message.error(t('files.loadFailed', { error: error.message || error }))
         this.allRows = []
       } finally {
         if (id === this.requestId) this.loading = false
@@ -339,7 +342,7 @@ export default {
     },
     formatDate(date) {
       if (!date) return '—'
-      return new Date(date).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+      return new Date(date).toLocaleString(currentLocale(), { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
     },
     formatSize(bytes) {
       if (!bytes) return '0 B'
@@ -412,7 +415,7 @@ export default {
         link.click()
         document.body.removeChild(link)
       } catch (e) {
-        this.$message.error('下载失败：' + e.message)
+        this.$message.error(t('files.downloadFailed', { error: e.message }))
       }
     },
     canPreview(file) {
@@ -437,7 +440,7 @@ export default {
       } catch (e) {
         if (this.previewRow === file) {
           this.previewVisible = false
-          this.$message.error('预览失败：' + e.message)
+          this.$message.error(t('files.previewFailed', { error: e.message }))
         }
       }
     },
@@ -457,7 +460,7 @@ export default {
       if (this.copyingTemporaryLink || !this.temporaryLinkVisible || !this.temporaryLinkRow) return
       const duration = this.temporaryLinkDurations.find(item => item.value === this.temporaryLinkExpiresIn)
       if (!duration) {
-        this.$message.warning('请选择有效期')
+        this.$message.warning(t('link.choose'))
         return
       }
       const s3 = this.s3
@@ -478,9 +481,9 @@ export default {
         await copyToClipboard(url)
         if (!isCurrent()) return
         this.temporaryLinkVisible = false
-        this.$message.success(`已复制临时链接，有效期 ${duration.label}`)
+        this.$message.success(t('link.copied', { duration: duration.label }))
       } catch (e) {
-        if (isCurrent()) this.$message.error('复制临时链接失败，请重试')
+        if (isCurrent()) this.$message.error(t('link.failed'))
       } finally {
         if (requestId === this.temporaryLinkRequestId) this.copyingTemporaryLink = false
       }
@@ -488,25 +491,25 @@ export default {
     async copyLink(file) {
       try {
         await copyToClipboard(buildObjectUrl(this.awsConfig, file.Key))
-        this.$message.success('已复制链接')
+        this.$message.success(t('files.linkCopied'))
       } catch (e) {
-        this.$message.error('复制失败：' + e.message)
+        this.$message.error(t('common.copyError', { error: e.message }))
       }
     },
     async copySelectedLinks() {
       try {
         await copyToClipboard(this.selectedFiles.map(file => buildObjectUrl(this.awsConfig, file.Key)).join('\n'))
-        this.$message.success(`已复制 ${this.selectedFiles.length} 个文件链接，每行一个`)
+        this.$message.success(t('files.copiedMany', { count: this.selectedFiles.length }))
       } catch (e) {
-        this.$message.error('复制失败：' + e.message)
+        this.$message.error(t('common.copyError', { error: e.message }))
       }
     },
     async copyKey(row) {
       try {
         await copyToClipboard(row.Key)
-        this.$message.success('Key 已复制')
+        this.$message.success(t('files.keyCopied'))
       } catch (e) {
-        this.$message.error('复制失败')
+        this.$message.error(t('common.copyFailed'))
       }
     },
     async handleDelete(row) {
@@ -516,14 +519,14 @@ export default {
       this.$store.commit('setBusyOperation', true)
       const isDir = this.isDirectory(row)
       const tip = isDir
-        ? `将删除文件夹「${this.getDisplayName(row)}」及其下全部对象，不可恢复。`
-        : `确定删除「${this.getDisplayName(row)}」？`
+        ? t('files.deleteFolderPrompt', { name: this.getDisplayName(row) })
+        : t('files.deletePrompt', { name: this.getDisplayName(row) })
       try {
-        await this.$confirm(tip, '确认删除', {
+        await this.$confirm(tip, t('files.confirmDelete'), {
           type: 'warning',
           closeOnHashChange: false,
-          confirmButtonText: '删除',
-          cancelButtonText: '取消'
+          confirmButtonText: t('common.delete'),
+          cancelButtonText: t('common.cancel')
         })
         this.loading = true
         if (isDir) {
@@ -531,11 +534,11 @@ export default {
         } else {
           await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: row.Key }))
         }
-        this.$message.success('已删除')
+        this.$message.success(t('common.deleted'))
         await this.refreshList()
       } catch (e) {
         if (e !== 'cancel' && e !== 'close') {
-          this.$message.error('删除失败：' + (e.message || e))
+          this.$message.error(t('common.deleteFailed', { error: e.message || e }))
           await this.refreshList()
         }
       } finally {
@@ -554,10 +557,10 @@ export default {
       try {
         await this.$confirm(
           hasDir
-            ? '选中项包含文件夹，将删除其中全部对象。确定？'
-            : `确定删除选中的 ${rows.length} 个对象？`,
-          '批量删除',
-          { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消', closeOnHashChange: false }
+            ? t('files.containsFolder')
+            : t('files.deleteCount', { count: rows.length }),
+          t('files.deleteSelected'),
+          { type: 'warning', confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), closeOnHashChange: false }
         )
         this.loading = true
         for (const row of rows) {
@@ -570,11 +573,11 @@ export default {
           }
         }
         await deleteObjectKeys(s3, bucket, rows.filter(row => !this.isDirectory(row)).map(row => row.Key))
-        this.$message.success('已删除')
+        this.$message.success(t('common.deleted'))
         await this.refreshList()
       } catch (e) {
         if (e !== 'cancel' && e !== 'close') {
-          this.$message.error('删除失败：' + (e.message || e))
+          this.$message.error(t('common.deleteFailed', { error: e.message || e }))
           await this.refreshList()
         }
       } finally {
@@ -589,11 +592,11 @@ export default {
       if (this.creatingFolder || this.searchMode || this.$store.state.busyOperation) return
       const name = (this.newFolderName || '').trim()
       if (!name) {
-        this.$message.warning('请输入名称')
+        this.$message.warning(t('files.enterName'))
         return
       }
       if (name.includes('/') || name === '.' || name === '..') {
-        this.$message.warning('请输入单个文件夹名称，不包含 /，也不能为 . 或 ..')
+        this.$message.warning(t('files.validName'))
         return
       }
       const prefix =
@@ -607,12 +610,12 @@ export default {
           Key: folderKey,
           Body: ''
         }))
-        this.$message.success('已创建')
+        this.$message.success(t('files.created'))
         this.showCreateFolderDialog = false
         this.newFolderName = ''
         this.refreshList()
       } catch (e) {
-        this.$message.error('创建失败：' + e.message)
+        this.$message.error(t('files.createFailed', { error: e.message }))
       } finally {
         this.creatingFolder = false
         this.$store.commit('setBusyOperation', false)

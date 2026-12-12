@@ -1,28 +1,28 @@
 <template>
   <el-form :model="modelValue" :disabled="disabled" label-position="top" class="connection-form" @submit.prevent="$emit('save')">
     <section class="form-section">
-      <h3 class="section-heading">连接信息</h3>
+      <h3 class="section-heading">{{ $t('config.details') }}</h3>
       <div class="field-grid">
-        <el-form-item label="连接名称">
-          <el-input :model-value="modelValue.name" placeholder="例如：产品资源" clearable @update:model-value="update('name', $event)" />
+        <el-form-item :label="$t('config.name')">
+          <el-input :model-value="modelValue.name" :placeholder="$t('config.example')" clearable @update:model-value="update('name', $event)" />
         </el-form-item>
-        <el-form-item label="Bucket 名称" required>
+        <el-form-item :label="$t('config.bucket')" required>
           <el-input :model-value="modelValue.bucketName" placeholder="my-bucket" clearable @update:model-value="update('bucketName', $event)" />
         </el-form-item>
       </div>
-      <el-form-item label="存储区域" required>
-        <el-select :model-value="modelValue.region" filterable allow-create default-first-option placeholder="选择或输入区域代码" @update:model-value="update('region', $event)">
+      <el-form-item :label="$t('config.region')" required>
+        <el-select :model-value="modelValue.region" filterable allow-create default-first-option :placeholder="$t('config.regionHint')" @update:model-value="update('region', $event)">
           <el-option v-for="region in regions" :key="region.value" :label="region.label" :value="region.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="S3 Endpoint（可选）">
+      <el-form-item :label="$t('config.endpoint')">
         <el-input :model-value="modelValue.endpoint" placeholder="https://s3.example.com" clearable @update:model-value="update('endpoint', $event)" />
-        <p class="field-hint">S3 API 请求地址，留空使用 AWS 默认地址。与下方公开链接的访问域名独立。</p>
+        <p class="field-hint">{{ $t('config.endpointHint') }}</p>
       </el-form-item>
     </section>
 
     <section class="form-section">
-      <h3 class="section-heading">访问凭证</h3>
+      <h3 class="section-heading">{{ $t('config.credentials') }}</h3>
       <div class="field-grid">
         <el-form-item label="Access Key ID" required>
           <CredentialInput
@@ -37,14 +37,14 @@
           />
         </el-form-item>
       </div>
-      <p v-if="savedAccessKey || savedSecretKey" class="field-hint credential-hint">点击眼睛可查看已保存的凭据。隐藏后输入新值可替换，留空则保留原值。</p>
+      <p v-if="savedAccessKey || savedSecretKey" class="field-hint credential-hint">{{ $t('config.credentialHint') }}</p>
     </section>
 
     <section class="form-section">
-      <h3 class="section-heading">公开链接</h3>
-      <el-form-item label="访问域名（可选）">
+      <h3 class="section-heading">{{ $t('config.publicLinks') }}</h3>
+      <el-form-item :label="$t('config.domain')">
         <el-input :model-value="modelValue.cdnBaseUrl" placeholder="https://cdn.example.com" clearable @update:model-value="update('cdnBaseUrl', $event)" />
-        <p class="field-hint">不填则使用 S3 地址。公开访问需配置 Bucket 或 CDN 权限。</p>
+        <p class="field-hint">{{ $t('config.domainHint') }}</p>
       </el-form-item>
     </section>
   </el-form>

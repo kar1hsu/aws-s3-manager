@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FileList from '../views/FileList.vue'
@@ -44,7 +45,7 @@ const router = createRouter({
 
 router.beforeEach(async (to, from, next) => {
   if (store.state.switchingProfile) {
-    ElMessage.info('正在切换配置，请稍候')
+    ElMessage.info(t('app.switching'))
     next(false)
     return
   }
@@ -54,7 +55,7 @@ router.beforeEach(async (to, from, next) => {
       await store.dispatch('loadAwsConfig')
     }
     if (!store.getters.isConfigured) {
-      ElMessage.warning('请先完成 AWS 配置')
+      ElMessage.warning(t('app.configureFirst'))
       next({ path: '/config' })
       return
     }

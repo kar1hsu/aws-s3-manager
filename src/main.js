@@ -3,7 +3,7 @@ import App from './App.vue'
 import router from './router'
 import store from './store'
 import ElementPlus from 'element-plus'
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import { installLanguage } from './i18n'
 import 'element-plus/dist/index.css'
 import { registerIcons } from '@/components/ui/icons'
 import '@/styles/tokens.css'
@@ -12,7 +12,8 @@ import '@/styles/app.css'
 const app = createApp(App)
 app.use(store)
 app.use(router)
-app.use(ElementPlus, { locale: zhCn })
+installLanguage(app)
+app.use(ElementPlus)
 registerIcons(app)
 
 // 全局错误处理

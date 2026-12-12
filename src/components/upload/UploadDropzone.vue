@@ -9,11 +9,11 @@
   >
     <div class="dropzone-icon"><el-icon><Upload /></el-icon></div>
     <div class="dropzone-content">
-      <h2>{{ disabled ? '文件正在上传' : '将文件拖到这里' }}</h2>
-      <p>{{ disabled ? '完成后可继续添加文件' : '或选择本地文件，支持多选' }}</p>
+      <h2>{{ disabled ? $t('upload.dropping') : $t('upload.drop') }}</h2>
+      <p>{{ disabled ? $t('upload.later') : $t('upload.multiple') }}</p>
     </div>
-    <el-button :disabled="disabled" icon="Plus" @click="$refs.input.click()">选择文件</el-button>
-    <input ref="input" type="file" multiple :disabled="disabled" class="file-input" aria-label="选择要上传的文件" @change="onChange">
+    <el-button :disabled="disabled" icon="Plus" @click="$refs.input.click()">{{ $t('upload.choose') }}</el-button>
+    <input ref="input" type="file" multiple :disabled="disabled" class="file-input" :aria-label="$t('upload.selectFiles')" @change="onChange">
   </section>
 </template>
 

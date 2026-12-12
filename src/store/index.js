@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { markRaw } from 'vue'
 import { createStore } from 'vuex'
 import { createS3Client } from '@/utils/s3-client'
@@ -98,7 +99,7 @@ export default createStore({
     },
 
     async persistProfiles({ state, commit, dispatch }, { profiles, activeProfileId = state.activeProfileId, orderOnly = false }) {
-      if (state.switchingProfile) throw new Error('请等待当前配置保存完成')
+      if (state.switchingProfile) throw new Error(t('config.writing'))
       commit('setProfileSwitching', true)
       try {
         await saveAppConfig(buildPersistPayload(profiles, activeProfileId))
@@ -114,7 +115,7 @@ export default createStore({
       const byId = new Map(state.profiles.map(profile => [profile.id, profile]))
       if (!Array.isArray(ids) || ids.length !== state.profiles.length ||
           new Set(ids).size !== ids.length || ids.some(id => !byId.has(id))) {
-        throw new Error('连接列表已更改，请重新排序')
+        throw new Error(t('order.stale'))
       }
       if (ids.every((id, index) => id === state.profiles[index].id)) return
       await dispatch('persistProfiles', { profiles: ids.map(id => byId.get(id)), orderOnly: true })
@@ -127,13 +128,13 @@ export default createStore({
     ) {
       const profiles = state.profiles.map(p => ({ ...p, cdnBaseUrls: [...(p.cdnBaseUrls || [])] }))
       const idx = findIndex(profiles, state.activeProfileId)
-      if (idx < 0) throw new Error('未找到当前连接')
+      if (idx < 0) throw new Error(t('config.missing'))
       const bases = Array.isArray(cdnBaseUrls)
         ? cdnBaseUrls.map(u => String(u).trim().replace(/\/$/, '')).filter(Boolean).slice(0, 1)
         : []
       profiles[idx] = {
         ...profiles[idx],
-        name: (name || profiles[idx].name || '未命名').slice(0, 64),
+        name: (name || profiles[idx].name || t('config.unnamed')).slice(0, 64),
         accessKeyId: accessKeyId != null ? String(accessKeyId) : '',
         secretAccessKey: secretAccessKey != null ? String(secretAccessKey) : '',
         region: region || 'us-east-1',
@@ -148,21 +149,21 @@ export default createStore({
     },
 
     async switchProfile({ state, dispatch }, profileId) {
-      if (state.busyOperation || state.hasPendingUploads || state.switchingProfile) throw new Error('请先完成当前操作或清空待上传文件')
+      if (state.busyOperation || state.hasPendingUploads || state.switchingProfile) throw new Error(t('app.blocked'))
       if (!state.profiles.some(p => p.id === profileId)) return
       await dispatch('persistProfiles', { profiles: state.profiles, activeProfileId: profileId })
     },
 
     async addProfile({ state, dispatch }) {
       const p = emptyProfile()
-      p.name = `连接 ${state.profiles.length + 1}`
+      p.name = t('config.numbered', { number: state.profiles.length + 1 })
       const profiles = [...state.profiles.map(x => ({ ...x, cdnBaseUrls: [...(x.cdnBaseUrls || [])] })), p]
       await dispatch('persistProfiles', { profiles, activeProfileId: p.id })
     },
 
     async removeProfile({ state, dispatch }, profileId) {
       if (state.profiles.length <= 1) {
-        throw new Error('至少保留一个连接')
+        throw new Error(t('config.minimum'))
       }
       const profiles = state.profiles.filter(p => p.id !== profileId)
       const activeProfileId =

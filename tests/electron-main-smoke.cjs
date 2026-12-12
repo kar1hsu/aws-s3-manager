@@ -65,7 +65,7 @@ app.once('browser-window-created', (_, win) => {
       assert.equal(fs.readFileSync(oldConfigFile, 'utf8'), oldConfig)
       assert.equal(result.requireType, 'undefined')
       assert.equal(result.bufferType, 'undefined')
-      assert.deepEqual(result.bridgeKeys, ['config'])
+      assert.deepEqual(result.bridgeKeys.sort(), ['config', 'systemLanguage'])
       assert.deepEqual(result.configKeys.sort(), ['readConfig', 'saveConfig'])
       assert.equal(result.redundantBucket, false)
       assert.equal(result.iconLoaded, true)

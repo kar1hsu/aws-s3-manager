@@ -1,6 +1,6 @@
 <template>
   <div class="page-config">
-    <PageHeader title="连接设置" />
+    <PageHeader :title="$t('app.config')" />
 
     <div class="config-layout" v-loading="!configLoaded || switching">
       <aside class="config-sidebar">
@@ -22,10 +22,10 @@
         @save="onSaveOrder"
       />
 
-      <section class="connection-editor" aria-label="连接配置">
+      <section class="connection-editor" :aria-label="$t('config.editor')">
         <div class="editor-heading">
           <div>
-            <h2>{{ form.name || '新连接' }}</h2>
+            <h2>{{ form.name || $t('config.draft') }}</h2>
           </div>
         </div>
 
@@ -47,13 +47,13 @@
               <span>{{ testResult.message }}</span>
             </template>
             <template v-else-if="isDirty">
-              <span>有未保存的修改</span>
+              <span>{{ $t('config.unsaved') }}</span>
             </template>
           </div>
           <div class="action-buttons">
-            <el-button :loading="testing" :disabled="!canTestForm || saving || switching" @click="testConnection">测试连接</el-button>
+            <el-button :loading="testing" :disabled="!canTestForm || saving || switching" @click="testConnection">{{ $t('config.test') }}</el-button>
             <el-button type="primary" :loading="saving" :disabled="!canTestForm || testing || switching" @click="saveConfig">
-              保存并打开文件
+              {{ $t('config.save') }}
             </el-button>
           </div>
         </div>
@@ -63,6 +63,7 @@
 </template>
 
 <script>
+import { t } from '@/i18n'
 import { HeadBucketCommand } from '@aws-sdk/client-s3'
 import { mapGetters, mapActions } from 'vuex'
 import { createS3Client } from '@/utils/s3-client'
@@ -73,25 +74,26 @@ import ProfileList from '@/components/config/ProfileList.vue'
 import ProfileOrderDialog from '@/components/config/ProfileOrderDialog.vue'
 import ConnectionForm from '@/components/config/ConnectionForm.vue'
 
-const REGION_OPTIONS = [
-  { value: 'us-east-1', label: '美国东部 (弗吉尼亚) us-east-1' },
-  { value: 'us-west-2', label: '美国西部 (俄勒冈) us-west-2' },
-  { value: 'eu-west-1', label: '欧洲 (爱尔兰) eu-west-1' },
-  { value: 'ap-northeast-1', label: '亚太 (东京) ap-northeast-1' },
-  { value: 'ap-northeast-2', label: '亚太 (首尔) ap-northeast-2' },
-  { value: 'ap-southeast-1', label: '亚太 (新加坡) ap-southeast-1' },
-  { value: 'ap-southeast-2', label: '亚太 (悉尼) ap-southeast-2' },
-  { value: 'ap-south-1', label: '亚太 (孟买) ap-south-1' },
-  { value: 'cn-north-1', label: '中国 (北京) cn-north-1' },
-  { value: 'cn-northwest-1', label: '中国 (宁夏) cn-northwest-1' }
-]
+function getRegionOptions() {
+  return [
+    { value: 'us-east-1', label: t('region.virginia') },
+    { value: 'us-west-2', label: t('region.oregon') },
+    { value: 'eu-west-1', label: t('region.ireland') },
+    { value: 'ap-northeast-1', label: t('region.tokyo') },
+    { value: 'ap-northeast-2', label: t('region.seoul') },
+    { value: 'ap-southeast-1', label: t('region.singapore') },
+    { value: 'ap-southeast-2', label: t('region.sydney') },
+    { value: 'ap-south-1', label: t('region.mumbai') },
+    { value: 'cn-north-1', label: t('region.beijing') },
+    { value: 'cn-northwest-1', label: t('region.ningxia') }
+  ]
+}
 
 export default {
   name: 'ConfigPage',
   components: { PageHeader, ProfileList, ProfileOrderDialog, ConnectionForm },
   data() {
     return {
-      regionOptions: REGION_OPTIONS,
       selectedProfileId: '',
       orderVisible: false,
       form: {
@@ -111,6 +113,7 @@ export default {
     }
   },
   computed: {
+    regionOptions: getRegionOptions,
     ...mapGetters(['profiles', 'activeProfileId', 'configLoaded', 'activeProfile']),
     isDirty() { return !!this.savedSnapshot && JSON.stringify(this.form) !== this.savedSnapshot },
     credentials() {
@@ -160,8 +163,8 @@ export default {
     async confirmDiscard() {
       if (!this.isDirty) return true
       try {
-        await this.$confirm('当前连接有未保存的修改，是否放弃？', '未保存的修改', {
-          confirmButtonText: '放弃修改', cancelButtonText: '继续编辑', type: 'warning', closeOnHashChange: false
+        await this.$confirm(t('config.discardPrompt'), t('config.discardTitle'), {
+          confirmButtonText: t('config.discard'), cancelButtonText: t('config.edit'), type: 'warning', closeOnHashChange: false
         })
         return true
       } catch (e) { return false }
@@ -193,9 +196,9 @@ export default {
       try {
         await this.reorderProfiles(ids)
         this.orderVisible = false
-        this.$message.success('连接顺序已保存')
+        this.$message.success(t('order.saved'))
       } catch {
-        this.$message.error('保存排序失败，请重试')
+        this.$message.error(t('order.failed'))
       }
     },
     async onSwitchProfile(id) {
@@ -207,7 +210,7 @@ export default {
         await this.switchProfile(id)
         this.syncFromStore()
       } catch (e) {
-        this.$message.error(e.message || '切换失败')
+        this.$message.error(e.message || t('config.switchFailed'))
         this.selectedProfileId = this.activeProfileId
       } finally {
         this.switching = false
@@ -219,22 +222,22 @@ export default {
       try {
         await this.addProfile()
         this.syncFromStore()
-        this.$message.success('已添加新连接，请填写后保存')
+        this.$message.success(t('config.added'))
       } catch (e) {
-        this.$message.error(e.message || '添加失败')
+        this.$message.error(e.message || t('config.addFailed'))
       } finally {
         this.switching = false
       }
     },
     async onRemoveProfile() {
       try {
-        await this.$confirm('确定删除当前连接配置？未保存的修改将丢弃，Bucket 内的文件不会删除。', '删除连接', { type: 'warning', closeOnHashChange: false })
+        await this.$confirm(t('config.removePrompt'), t('config.removeTitle'), { type: 'warning', closeOnHashChange: false })
         this.switching = true
         await this.removeProfile(this.activeProfileId)
         this.syncFromStore()
-        this.$message.success('已删除')
+        this.$message.success(t('common.deleted'))
       } catch (e) {
-        if (e !== 'cancel' && e !== 'close') this.$message.error(e.message || '删除失败')
+        if (e !== 'cancel' && e !== 'close') this.$message.error(e.message || t('config.removeFailed'))
       } finally {
         this.switching = false
       }
@@ -248,7 +251,7 @@ export default {
     },
     async testConnection() {
       if (!this.canTestForm) {
-        this.$message.warning('请先填写完整凭证与 Bucket')
+        this.$message.warning(t('config.incomplete'))
         return
       }
       this.testing = true
@@ -257,18 +260,16 @@ export default {
       try {
         s3 = this.buildS3()
         await s3.send(new HeadBucketCommand({ Bucket: this.form.bucketName.trim() }))
-        this.testResult = { success: true, message: '连接成功，Bucket 可访问' }
-        this.$message.success('连接成功，可访问该 Bucket')
+        this.testResult = { success: true, get message() { return t('config.connected') } }
+        this.$message.success(t('config.testPassed'))
       } catch (e) {
         const statusCode = e.$metadata && e.$metadata.httpStatusCode
-        const msg =
-          e.name === 'Forbidden' || statusCode === 403
-            ? '无权限访问该 Bucket（403）'
-            : e.name === 'NotFound' || statusCode === 404
-              ? 'Bucket 不存在（404）'
-              : e.message || '连接失败'
-        this.testResult = { success: false, message: msg }
-        this.$message.error(msg)
+        const key = e.name === 'Forbidden' || statusCode === 403
+          ? 'config.forbidden'
+          : e.name === 'NotFound' || statusCode === 404 ? 'config.notFound' : null
+        const detail = e.message
+        this.testResult = { success: false, get message() { return key ? t(key) : detail || t('config.failed') } }
+        this.$message.error(this.testResult.message)
       } finally {
         if (s3) s3.destroy()
         this.testing = false
@@ -277,7 +278,7 @@ export default {
     async saveConfig() {
       if (this.saving) return
       if (!this.canTestForm) {
-        this.$message.warning('请填写 Access Key、Secret、区域与 Bucket')
+        this.$message.warning(t('config.required'))
         return
       }
       this.saving = true
@@ -294,10 +295,10 @@ export default {
         })
         this.syncFromStore()
         this.saving = false
-        this.$message.success('已保存')
+        this.$message.success(t('config.savedMessage'))
         this.$router.push('/files').catch(() => {})
       } catch (error) {
-        this.$message.error('保存失败：' + (error.message || error))
+        this.$message.error(t('config.saveError', { error: error.message || error }))
       } finally {
         this.saving = false
       }

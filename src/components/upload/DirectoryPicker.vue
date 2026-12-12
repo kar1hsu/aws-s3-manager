@@ -1,14 +1,14 @@
 <template>
-  <el-dialog title="选择上传目录" :model-value="visible" width="460px" append-to-body @update:model-value="$emit('update:visible', $event)" @open="$emit('open')">
-    <p class="picker-hint">选择现有文件夹，或直接使用根目录。</p>
+  <el-dialog :title="$t('upload.selectFolder')" :model-value="visible" width="460px" append-to-body @update:model-value="$emit('update:visible', $event)" @open="$emit('open')">
+    <p class="picker-hint">{{ $t('upload.selectHint') }}</p>
     <div class="directory-browser">
-      <button type="button" class="root-directory" :class="{ 'is-selected': !selected }" :disabled="disabled" @click="selectRoot"><el-icon><Box /></el-icon><span>{{ bucket }}</span><span class="root-label">根目录</span></button>
-      <el-tree v-if="visible" ref="tree" class="dir-tree" :class="{ 'is-disabled': disabled }" :aria-disabled="disabled" :props="treeProps" node-key="path" highlight-current lazy :load="loadNode" empty-text="暂无子目录" @node-click="$emit('select', $event)">
+      <button type="button" class="root-directory" :class="{ 'is-selected': !selected }" :disabled="disabled" @click="selectRoot"><el-icon><Box /></el-icon><span>{{ bucket }}</span><span class="root-label">{{ $t('common.root') }}</span></button>
+      <el-tree v-if="visible" ref="tree" class="dir-tree" :class="{ 'is-disabled': disabled }" :aria-disabled="disabled" :props="treeProps" node-key="path" highlight-current lazy :load="loadNode" :empty-text="$t('upload.noFolders')" @node-click="$emit('select', $event)">
         <template #default="{ data }"><span class="tree-folder"><el-icon><Folder /></el-icon><span>{{ data.name }}</span></span></template>
       </el-tree>
     </div>
-    <div class="selected-directory"><span>已选目录</span><code>/{{ selected ? selected.path : '' }}</code></div>
-    <template #footer><el-button @click="$emit('update:visible', false)">取消</el-button><el-button type="primary" :disabled="disabled" @click="$emit('confirm')">使用此目录</el-button></template>
+    <div class="selected-directory"><span>{{ $t('upload.selected') }}</span><code>/{{ selected ? selected.path : '' }}</code></div>
+    <template #footer><el-button @click="$emit('update:visible', false)">{{ $t('common.cancel') }}</el-button><el-button type="primary" :disabled="disabled" @click="$emit('confirm')">{{ $t('common.useFolder') }}</el-button></template>
   </el-dialog>
 </template>
 

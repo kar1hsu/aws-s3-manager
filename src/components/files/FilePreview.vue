@@ -3,28 +3,28 @@
     <template #header="{ titleId }">
       <div class="preview-heading">
         <span class="preview-heading-icon"><el-icon><Picture /></el-icon></span>
-        <div><h2 :id="titleId">{{ name || '图片预览' }}</h2><p>图片预览</p></div>
+        <div><h2 :id="titleId">{{ name || $t('preview.title') }}</h2><p>{{ $t('preview.title') }}</p></div>
       </div>
     </template>
     <div v-if="row" class="preview-content">
       <div class="image-stage">
         <el-image v-if="url" :src="url" fit="contain" class="preview-image">
-          <template #placeholder><div class="preview-feedback"><el-icon class="is-loading"><Loading /></el-icon><span>正在加载图片…</span></div></template>
-          <template #error><div class="preview-feedback"><el-icon><Picture /></el-icon><span>暂时无法预览这张图片</span><small>请检查读取权限，或下载原文件查看。</small></div></template>
+          <template #placeholder><div class="preview-feedback"><el-icon class="is-loading"><Loading /></el-icon><span>{{ $t('preview.loading') }}</span></div></template>
+          <template #error><div class="preview-feedback"><el-icon><Picture /></el-icon><span>{{ $t('preview.error') }}</span><small>{{ $t('preview.hint') }}</small></div></template>
         </el-image>
-        <div v-else class="preview-feedback"><el-icon class="is-loading"><Loading /></el-icon><span>正在准备预览…</span></div>
+        <div v-else class="preview-feedback"><el-icon class="is-loading"><Loading /></el-icon><span>{{ $t('preview.preparing') }}</span></div>
       </div>
       <div class="preview-details">
-        <div class="preview-detail"><span>对象路径</span><code>{{ row.Key }}</code></div>
-        <div class="preview-detail"><span>文件大小</span><strong>{{ size }}</strong></div>
+        <div class="preview-detail"><span>{{ $t('preview.path') }}</span><code>{{ row.Key }}</code></div>
+        <div class="preview-detail"><span>{{ $t('common.fileSize') }}</span><strong>{{ size }}</strong></div>
       </div>
     </div>
     <template #footer>
       <div class="preview-footer">
-        <span><el-icon><CircleCheck /></el-icon>直接从 S3 读取</span>
+        <span><el-icon><CircleCheck /></el-icon>{{ $t('preview.direct') }}</span>
         <div>
-          <el-button v-if="row" icon="Link" @click="$emit('copy-link', row)">复制链接</el-button>
-          <el-button v-if="row" type="primary" icon="Download" @click="$emit('download', row)">下载原文件</el-button>
+          <el-button v-if="row" icon="Link" @click="$emit('copy-link', row)">{{ $t('common.copy') }}</el-button>
+          <el-button v-if="row" type="primary" icon="Download" @click="$emit('download', row)">{{ $t('common.download') }}</el-button>
         </div>
       </div>
     </template>
