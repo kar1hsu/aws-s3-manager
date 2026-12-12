@@ -11,8 +11,16 @@
           @select="onSwitchProfile"
           @add="onAddProfile"
           @remove="onRemoveProfile"
+          @sort="orderVisible = true"
         />
       </aside>
+
+      <ProfileOrderDialog
+        v-model:visible="orderVisible"
+        :profiles="profiles"
+        :saving="$store.state.switchingProfile"
+        @save="onSaveOrder"
+      />
 
       <section class="connection-editor" aria-label="连接配置">
         <div class="editor-heading">
@@ -61,6 +69,7 @@ import { normalizeS3Endpoint } from '@/utils/s3-endpoint'
 import { normalizeBaseUrl } from '@/utils/s3-helpers'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import ProfileList from '@/components/config/ProfileList.vue'
+import ProfileOrderDialog from '@/components/config/ProfileOrderDialog.vue'
 import ConnectionForm from '@/components/config/ConnectionForm.vue'
 
 const REGION_OPTIONS = [
@@ -78,11 +87,12 @@ const REGION_OPTIONS = [
 
 export default {
   name: 'ConfigPage',
-  components: { PageHeader, ProfileList, ConnectionForm },
+  components: { PageHeader, ProfileList, ProfileOrderDialog, ConnectionForm },
   data() {
     return {
       regionOptions: REGION_OPTIONS,
       selectedProfileId: '',
+      orderVisible: false,
       form: {
         name: '',
         accessKeyId: '',
@@ -159,7 +169,8 @@ export default {
       'saveActiveProfile',
       'switchProfile',
       'addProfile',
-      'removeProfile'
+      'removeProfile',
+      'reorderProfiles'
     ]),
     syncFromStore() {
       const p = this.activeProfile
@@ -176,6 +187,15 @@ export default {
       }
       this.savedSnapshot = JSON.stringify(this.form)
       this.testResult = null
+    },
+    async onSaveOrder(ids) {
+      try {
+        await this.reorderProfiles(ids)
+        this.orderVisible = false
+        this.$message.success('连接顺序已保存')
+      } catch {
+        this.$message.error('保存排序失败，请重试')
+      }
     },
     async onSwitchProfile(id) {
       if (this.saving || this.testing || this.switching) return

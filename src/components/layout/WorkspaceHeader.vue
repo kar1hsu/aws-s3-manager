@@ -60,6 +60,7 @@ export default {
     onShortcut(event) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        if (event.target.closest?.('[role="dialog"]')) return
         if (!this.locked && !this.switching) {
           this.$refs.profile.focus()
           this.$refs.profile.toggleMenu()

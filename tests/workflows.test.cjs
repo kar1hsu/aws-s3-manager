@@ -566,6 +566,48 @@ test(`quick switching from ${settingsPath} honors cancel and delegates confirmed
 })
 }
 
+test('reordering persists only the order, retains the active client and folder, and retries failed writes', async () => {
+  const pending = deferred()
+  const writes = []
+  const store = storeWithPersistence(payload => {
+    writes.push(payload)
+    return writes.length === 1 ? pending.promise : Promise.resolve(true)
+  })
+  store.commit('rememberDirectory', 'original/photos')
+  store.state.s3Instance = uploader()
+  const client = store.getters.s3Instance
+  const original = migration.buildPersistPayload(store.state.profiles, 'original')
+  const ids = ['target', 'original']
+  const failed = assert.rejects(store.dispatch('reorderProfiles', ids), /simulated disk failure/)
+  assert.equal(store.state.switchingProfile, true)
+  await assert.rejects(store.dispatch('switchProfile', 'target'), /请先完成当前操作/)
+  await assert.rejects(store.dispatch('addProfile'), /请等待当前配置保存完成/)
+  assert.equal(writes.length, 1)
+  assert.equal(store.state.profiles[0].id, 'original')
+  pending.reject(new Error('simulated disk failure'))
+  await failed
+  assert.equal(store.state.switchingProfile, false)
+  assert.equal(store.state.profiles[0].id, 'original')
+  await store.dispatch('reorderProfiles', ids)
+  assert.deepEqual(writes[1], { ...original, profiles: [...original.profiles].reverse() })
+  assert.deepEqual(migration.migrateFromDisk(writes[1]).profiles.map(p => p.id), ids)
+  assert.deepEqual(store.state.profiles.map(p => p.id), ids)
+  assert.equal(store.getters.activeProfileId, 'original')
+  assert.equal(store.getters.s3Instance, client)
+  assert.equal(store.getters.currentDirectory, 'original/photos')
+})
+
+test('reordering rejects incomplete, duplicate or stale IDs and skips unchanged order without writing', async () => {
+  let writes = 0
+  const store = storeWithPersistence(async () => { writes++ })
+  for (const ids of [null, ['original'], ['original', 'original'], ['unknown', 'original']]) {
+    await assert.rejects(store.dispatch('reorderProfiles', ids), /连接列表已更改/)
+  }
+  await store.dispatch('reorderProfiles', ['original', 'target'])
+  assert.equal(writes, 0)
+  assert.deepEqual(store.state.profiles.map(p => p.id), ['original', 'target'])
+})
+
 test('profile persistence locks upload actions until the selected profile is written', async () => {
   const write = deferred()
   const writes = []
