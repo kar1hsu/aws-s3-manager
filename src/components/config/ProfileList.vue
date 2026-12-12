@@ -1,6 +1,11 @@
 <template>
   <section class="profile-panel" aria-label="已保存的连接">
-    <div class="profile-heading"><h2>连接</h2><span>{{ profiles.length }}</span></div>
+    <div class="profile-heading">
+      <h2>连接 <span>{{ profiles.length }}</span></h2>
+      <button v-if="profiles.length > 1" type="button" class="sort-profiles" :disabled="disabled" aria-haspopup="dialog" @click="$emit('sort')">
+        <el-icon><Sort /></el-icon>排序
+      </button>
+    </div>
     <div class="profile-list">
       <button
         v-for="profile in profiles"
@@ -28,7 +33,7 @@
 <script>
 export default {
   name: 'ProfileList',
-  emits: ['select', 'add', 'remove'],
+  emits: ['select', 'add', 'remove', 'sort'],
   props: {
     profiles: { type: Array, default: () => [] },
     selectedId: { type: String, default: '' },
@@ -39,9 +44,11 @@ export default {
 
 <style scoped>
 .profile-panel { display: flex; flex-direction: column; height: 100%; padding: 19px 10px 0; }
-.profile-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 9px 15px; }
+.profile-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 5px 12px 9px; min-height: 38px; }
 .profile-heading h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-.profile-heading > span { color: var(--muted); font-size: 12px; }
+.profile-heading h2 span { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.profile-heading .sort-profiles { display: inline-flex; align-items: center; gap: 4px; padding: 5px 6px; font-size: 12px; color: var(--text-secondary); border-radius: 4px; }
+.sort-profiles:hover:not(:disabled) { color: var(--accent-hover); background: var(--accent-soft); }
 .profile-list { display: flex; flex-direction: column; gap: 3px; max-height: 440px; overflow-y: auto; }
 button { font: inherit; cursor: pointer; border: 0; background: none; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -61,7 +68,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .remove-profile:hover:not(:disabled) { color: var(--danger); }
 @media (max-width: 1050px) {
   .profile-panel { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; height: auto; }
-  .profile-heading { gap: 8px; padding: 0 4px; }
+  .profile-heading { gap: 8px; padding: 0 4px; min-height: 0; }
   .profile-list { flex-direction: row; flex: 1; min-width: 180px; overflow-x: auto; }
   .profile-item { min-height: 48px; width: auto; min-width: 150px; max-width: 215px; padding: 8px 10px; }
   .add-profile { width: auto; margin: 0; padding: 9px; white-space: nowrap; }

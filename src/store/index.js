@@ -97,12 +97,27 @@ export default createStore({
       return _configLoadPromise
     },
 
-    async persistProfiles({ state, commit, dispatch }, { profiles, activeProfileId }) {
-      const id = activeProfileId != null ? activeProfileId : state.activeProfileId
-      const payload = buildPersistPayload(profiles, id)
-      await saveAppConfig(payload)
-      commit('setProfilesState', { profiles, activeProfileId: id })
-      dispatch('initS3')
+    async persistProfiles({ state, commit, dispatch }, { profiles, activeProfileId = state.activeProfileId, orderOnly = false }) {
+      if (state.switchingProfile) throw new Error('请等待当前配置保存完成')
+      commit('setProfileSwitching', true)
+      try {
+        await saveAppConfig(buildPersistPayload(profiles, activeProfileId))
+        commit('setProfilesState', { profiles, activeProfileId })
+        if (!orderOnly) dispatch('initS3')
+      } finally {
+        commit('setProfileSwitching', false)
+      }
+    },
+
+    async reorderProfiles({ state, dispatch }, ids) {
+      // 只接受完整的 ID 排列，避免排序覆盖其他连接或写入未保存的表单。
+      const byId = new Map(state.profiles.map(profile => [profile.id, profile]))
+      if (!Array.isArray(ids) || ids.length !== state.profiles.length ||
+          new Set(ids).size !== ids.length || ids.some(id => !byId.has(id))) {
+        throw new Error('连接列表已更改，请重新排序')
+      }
+      if (ids.every((id, index) => id === state.profiles[index].id)) return
+      await dispatch('persistProfiles', { profiles: ids.map(id => byId.get(id)), orderOnly: true })
     },
 
     /** 保存当前正在编辑的连接（自定义域名至多一项） */
@@ -132,18 +147,10 @@ export default createStore({
       })
     },
 
-    async switchProfile({ state, commit, dispatch }, profileId) {
+    async switchProfile({ state, dispatch }, profileId) {
       if (state.busyOperation || state.hasPendingUploads || state.switchingProfile) throw new Error('请先完成当前操作或清空待上传文件')
       if (!state.profiles.some(p => p.id === profileId)) return
-      commit('setProfileSwitching', true)
-      try {
-        await dispatch('persistProfiles', {
-          profiles: state.profiles,
-          activeProfileId: profileId
-        })
-      } finally {
-        commit('setProfileSwitching', false)
-      }
+      await dispatch('persistProfiles', { profiles: state.profiles, activeProfileId: profileId })
     },
 
     async addProfile({ state, dispatch }) {

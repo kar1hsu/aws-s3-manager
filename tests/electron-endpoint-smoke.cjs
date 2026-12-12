@@ -107,7 +107,7 @@ if (!phase) {
       step = 'fresh process restart'
       const restarted = await runChild('restart')
       console.log(JSON.stringify({ ok: true, mode: live ? 'live-silo' : 'isolated-fixture', bucket: config.bucketName, bundle, output, objectKey, sha256: checksum(bytes), first, restarted,
-        checks: 'settings input, HeadBucket, persistence, list/upload/download bytes, temporary link expiry and fetched bytes, ordinary URL behavior, fresh Electron restart, legacy AWS fixture, empty saved credential inputs and accessibility tree' }))
+        checks: 'settings input, HeadBucket, persistence, list/upload/download bytes, temporary link expiry and fetched bytes, ordinary URL behavior, saved profile order across a fresh Electron restart, legacy AWS fixture, empty saved credential inputs and accessibility tree' }))
       finish()
     } catch (error) {
       // runChild errors contain only one of the fixed step labels below.
@@ -243,6 +243,7 @@ if (!phase) {
           step = 'verify configuration after restart'
           await evaluate(async data => {
             const { root, find, ensure, waitFor } = window.endpointTest
+            ensure(root.$store.getters.profiles.map(p => p.id).join(',') === 'draft,legacy-aws', 'connection order lost on restart')
             const profile = root.$store.getters.activeProfile
             ensure(profile.id === 'draft' && profile.endpoint === data.endpoint && profile.bucketName === data.bucketName, 'restored configuration mismatch')
             ensure(find('ConfigPage').canTestForm && !find('ConfigPage').isDirty, 'saved credentials unavailable')
@@ -316,6 +317,18 @@ if (!phase) {
         ensure(!text.includes(config.accessKeyId) && !text.includes(config.secretAccessKey), 'saved credentials exposed in accessibility tree')
         ensure(tree.nodes.some(node => node.name?.value === 'Access Key ID') && tree.nodes.some(node => node.name?.value === 'Secret Access Key'), 'credential accessibility labels missing')
         win.webContents.debugger.detach()
+        if (phase === 'save') {
+          step = 'move connection up and persist the order'
+          await evaluate(async () => {
+            const { root, find, waitFor } = window.endpointTest
+            document.querySelector('.sort-profiles').click()
+            await waitFor(() => document.querySelectorAll('.profile-order-dialog .move-up').length === 2)
+            document.querySelectorAll('.profile-order-dialog .move-up')[1].click()
+            await root.$nextTick()
+            document.querySelector('.profile-order-dialog .el-button--primary').click()
+            await waitFor(() => !find('ConfigPage').orderVisible && root.$store.getters.profiles[0].id === 'draft')
+          })
+        }
         if (phase === 'restart') {
           step = 'legacy AWS connection regression'
           await evaluate(async () => {

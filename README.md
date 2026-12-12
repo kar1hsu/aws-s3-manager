@@ -29,6 +29,7 @@
 2. AWS S3 可以留空 **S3 Endpoint**。使用兼容存储时，填入服务商提供的 S3 API 地址，包括 `https://`。例如 Silo 使用 `https://s3.ravioncore.dev`、区域 `us-east-1` 和你的 Bucket 名称。API 请求采用路径风格。
 3. 如需用 CDN 或 CloudFront 生成普通链接，将基础 URL 填入 **访问域名**。配置页的凭据输入框留空会沿用已保存的值，输入新值才会替换。
 4. 在顶部选择器切换连接，可按名称、Bucket 或区域搜索。按 `⌘ K`（macOS）或 `Ctrl K`（Windows）打开选择器。
+5. **连接排序（开发版）**　有多个连接时，点击「连接设置」中的「排序」，拖动连接、用上下箭头微调，或按名称升序、降序排列。点击「保存排序」后，顶部选择器同步更新，重启后保留顺序。排序不会切换连接或保存表单里的其他修改。
 
 文件页支持按名称筛选、全局前缀搜索、路径直达、图片预览和批量操作。上传沿用当前目录，支持拖放、逐文件进度和失败项重试。同名上传会覆盖原对象。
 
@@ -79,10 +80,10 @@ npm run test:endpoint
 npm run test:artifact
 ```
 
-- `test:ui` 验证文件操作、临时链接、上传及连接切换等桌面交互。
+- `test:ui` 验证文件操作、临时链接、上传、连接排序和切换等桌面交互。
 - `test:main` 验证实际打包的主进程、preload、配置持久化和下载落盘。
 - `test:network` 通过本机 HTTP 服务验证真实 Fetch 和文件字节。
-- `test:endpoint` 验证 Endpoint、保存和重启、上传下载、临时链接、AWS 默认地址和凭据遮蔽。默认使用隔离配置和模拟服务。以上四项 Electron 测试均可通过 `AWS_S3_SMOKE_DIST` 指定构建包。
+- `test:endpoint` 验证 Endpoint、连接顺序在重启后的恢复、上传下载、临时链接、AWS 默认地址和凭据遮蔽。默认使用隔离配置和模拟服务。以上四项 Electron 测试均可通过 `AWS_S3_SMOKE_DIST` 指定构建包。
 - `test:artifact` 检查构建目录和 app.asar 是否误含配置或凭据。默认扫描 macOS arm64 构建。检查其他架构时，可用 `npm run test:artifact -- <目标目录或 app.asar 路径>`。
 
 Silo 实测可运行 `AWS_S3_TEST_ENV=/绝对路径/测试凭据.env npm run test:endpoint`。凭据文件需包含 `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_DEFAULT_REGION`、`AWS_ENDPOINT_URL_S3` 和 `S3_BUCKET`。脚本仅允许 `https://s3.ravioncore.dev`、区域 `us-east-1` 下的 `app-storage`、`private-assets` 或 `public-assets`，并会在 `s3-manager-acceptance/` 下留存独立测试对象。Silo 私有桶和公开桶的链接及文件读取已通过实测，AWS 默认连接通过隔离回归。
@@ -120,6 +121,8 @@ On Windows, run the installer. It selects x64 or ARM64 automatically. SmartScree
 ### Connect and share files
 
 Enter the bucket name, region, Access Key ID and Secret Access Key in connection settings, then test and save. Leave **S3 Endpoint** blank for AWS, or enter the API URL provided by your S3-compatible service. Fill in **访问域名** only if you want a custom base URL for ordinary links, such as a CDN URL. Leave saved credential fields blank to keep them. Use `⌘ K` or `Ctrl K` to find and switch connections.
+
+**Connection ordering (development builds)** — With multiple connections, choose **排序** in connection settings. Drag rows, use the arrows or sort by name in either direction. **保存排序** saves the order for both the list and the quick switcher across restarts. It keeps your active connection and leaves pending form edits unsaved.
 
 - **Copy file link** uses the configured CDN URL, custom S3 endpoint, or default AWS object URL, in that order. The bucket or CDN determines whether the recipient can open it. Batch copying uses ordinary links.
 - **Copy temporary link** in the file’s more menu creates a signed read URL using the active S3 API endpoint. Choose 5 minutes, 15 minutes (default), 1 hour, 24 hours or 7 days. Anyone with the URL can read the object while the signature, credentials and storage policy allow it. [AWS presigned URL documentation][presigned]

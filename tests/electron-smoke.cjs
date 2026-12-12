@@ -308,6 +308,62 @@ app.whenReady().then(async () => {
   await screenshot('04-settings')
   await evaluate(async () => {
     const { root, find, assert, waitFor } = window.__smoke
+    window.__smoke.step = 'sort profiles by name and cancel'
+    const rows = () => [...document.querySelectorAll('.profile-order-dialog .order-row')]
+    const open = async () => {
+      document.querySelector('.sort-profiles').click()
+      await waitFor(() => rows().length === 2 && rows()[0].offsetParent)
+    }
+    const firstName = () => rows()[0].querySelector('strong').textContent
+    const save = () => document.querySelector('.profile-order-dialog .el-button--primary')
+    await open()
+    assert(save().disabled && rows()[0].querySelector('.move-up').disabled && rows()[1].querySelector('.move-down').disabled, 'unchanged order or invalid moves enabled')
+    const sort = document.querySelector('.sort-by-name')
+    sort.click()
+    await root.$nextTick()
+    assert(firstName() === '测试配置' && !save().disabled, 'ascending profile name sort failed')
+    sort.click()
+    await root.$nextTick()
+    assert(firstName() === '生产资源' && save().disabled, 'descending profile name sort failed')
+    rows()[0].querySelector('.move-down').click()
+    await root.$nextTick()
+    assert(firstName() === '测试配置', 'move down failed')
+    document.querySelector('.profile-order-dialog .el-dialog__footer .el-button:not(.el-button--primary)').click()
+    await waitFor(() => !find('ConfigPage').orderVisible && !rows()[0]?.offsetParent)
+    assert(root.$store.getters.profiles[0].id === 'demo', 'cancel changed saved order')
+    window.__smoke.step = 'drag a connection below another one'
+    await open()
+    assert(firstName() === '生产资源', 'cancel did not discard draft order')
+    const [source, target] = rows()
+    const options = { bubbles: true, cancelable: true, dataTransfer: new DataTransfer(), clientY: target.getBoundingClientRect().bottom - 2 }
+    source.dispatchEvent(new DragEvent('dragstart', options))
+    target.dispatchEvent(new DragEvent('dragover', options))
+    target.dispatchEvent(new DragEvent('drop', options))
+    await root.$nextTick()
+    assert(firstName() === '测试配置' && !save().disabled, 'drag did not reorder profiles')
+    assert(document.querySelector('.profile-item strong').textContent === '生产资源', 'draft order leaked into list')
+  })
+  await screenshot('04-profile-order')
+  failNextSave = true
+  await evaluate(async () => {
+    const { root, find, assert, waitFor } = window.__smoke
+    window.__smoke.step = 'retry profile order save with pending form edits'
+    const settings = find('ConfigPage')
+    const save = document.querySelector('.profile-order-dialog .el-button--primary')
+    save.click()
+    await waitFor(() => document.querySelector('.el-message--error') && !root.$store.state.switchingProfile)
+    assert(settings.orderVisible && !save.disabled && root.$store.getters.profiles[0].id === 'demo', 'failed write lost order or draft')
+    root.$message.closeAll()
+    save.click()
+    await waitFor(() => !settings.orderVisible && root.$store.getters.profiles[0].id === 'test')
+    assert(document.querySelector('.profile-item strong').textContent === '测试配置', 'settings list did not update')
+    assert(root.$store.getters.activeProfileId === 'demo' && settings.selectedProfileId === 'demo', 'reorder changed active profile')
+    assert(settings.isDirty && settings.form.name === '未保存的修改', 'reorder discarded unsaved edits')
+  })
+  const reordered = savedConfigurations.at(-1)
+  if (reordered.profiles[0].id !== 'test' || reordered.profiles[1].name !== '生产资源') throw new Error('Wrong order or unsaved edit in configuration')
+  await evaluate(async () => {
+    const { root, find, assert, waitFor } = window.__smoke
     window.__smoke.step = 'cancel quick switch from dirty settings'
     const switching = find('App').switchProfile('test')
     await waitFor(() => {
@@ -351,6 +407,7 @@ app.whenReady().then(async () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }))
     window.__smoke.step = 'open profile picker with shortcut'
     await waitFor(() => document.querySelector('.profile-menu') && document.querySelector('.profile-menu').offsetParent)
+    assert(document.querySelector('.profile-menu .profile-option strong').textContent === '测试配置', 'quick switcher did not follow saved order')
     const input = document.querySelector('.header-profile input')
     input.value = 'test-assets'
     input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -417,7 +474,7 @@ app.whenReady().then(async () => {
   if (!savedConfigurations.some(config => config.profiles.some(profile => profile.name === '已更新配置'))) throw new Error('No updated configuration reached the isolated IPC handler')
   if (!signedPreviews.some(url => url.searchParams.get('response-content-type') === 'image/jpeg' && url.searchParams.get('X-Amz-Expires') === '300' && url.searchParams.has('X-Amz-Signature'))) throw new Error('Image preview did not use a real v3 inline signed URL')
   if (errors.length) throw new Error(errors.join('\n'))
-  console.log('PASS: Sandboxed Electron without Node globals, real SDK v3 upload/signing, filtering, preview, picker/removal, upload locking/retry, ordinary links, temporary link expiry/cancel/custom endpoint, folder restoration, unsaved-settings guard, searchable profile switching, IPC save failure/retry, sidebar cleanup and compact layouts.')
+  console.log('PASS: Sandboxed Electron without Node globals, real SDK v3 upload/signing, filtering, preview, picker/removal, upload locking/retry, ordinary links, temporary link expiry/cancel/custom endpoint, folder restoration, unsaved-settings guard, profile sorting and retry, searchable profile switching, IPC save failure/retry, sidebar cleanup and compact layouts.')
   console.log('Screenshots: ' + output)
   clearTimeout(timeout)
   app.exit(0)
