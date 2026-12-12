@@ -8,13 +8,13 @@
 
 ## 下载与安装
 
-**最新公开版为 [0.3.0][release]。** 截图展示的是开发版 **0.3.1**，新增中英文切换、连接排序、凭据查看和新版高清图标。可从[源码构建](#开发与构建)体验这些改动。
+**[0.3.1][release] 已发布。** 现在可以在侧栏切换简体中文和英文、调整连接顺序，并按需查看已保存的凭据。本版也更新了高清应用图标。
 
 | 系统 | 安装包 |
 | --- | --- |
-| macOS 13 及以上 · Apple 芯片（M 系列） | [s3-manager-0.3.0-macos-arm64.dmg][mac-arm64] |
-| macOS 13 及以上 · Intel 芯片 | [s3-manager-0.3.0-macos-x64.dmg][mac-x64] |
-| Windows 10 / 11 · x64 或 ARM64 | [s3-manager-0.3.0-windows-x64-arm64-setup.exe][win] |
+| macOS 13 及以上 · Apple 芯片（M 系列） | [s3-manager-0.3.1-macos-arm64.dmg][mac-arm64] |
+| macOS 13 及以上 · Intel 芯片 | [s3-manager-0.3.1-macos-x64.dmg][mac-x64] |
+| Windows 10 / 11 · x64 或 ARM64 | [s3-manager-0.3.1-windows-x64-arm64-setup.exe][win] |
 
 [查看发布说明][release] · [下载 SHA-256 校验文件][checksums]
 
@@ -57,7 +57,9 @@
 | macOS | `~/.s3-manager-config.json` |
 | Windows | `%USERPROFILE%\.s3-manager-config.json` |
 
-**此文件以明文存储访问密钥。** 请妥善保管，避免分享或提交到仓库。更新应用前请先退出并保留该文件。应用不会自动读取或迁移旧文件名。界面语言偏好单独保存在本机。
+**此文件以明文存储访问密钥。** 请妥善保管，避免分享或提交到仓库。界面语言偏好单独保存在本机。
+
+**升级到 0.3.1** 时，请先退出旧版并保留上述配置文件。若用户目录里只有旧文件 `.aws-s3-manager-config.json`，请先备份，再将它复制为 `.s3-manager-config.json`。应用不会自动迁移旧文件。若两个文件都存在，请勿覆盖当前配置。
 
 ## 开发与构建
 
@@ -113,9 +115,9 @@ Silo 实测可运行 `AWS_S3_TEST_ENV=/绝对路径/测试凭据.env npm run tes
 
 桌面端启用渲染进程沙箱和上下文隔离，preload 仅提供配置读写和只读的系统语言。为支持未配置 CORS 的 S3 服务，桌面端仍使用 `webSecurity: false`，并限制应用导航、弹窗和本地协议访问。
 
-[release]: https://github.com/kar1hsu/s3-manager/releases/tag/v0.3.0
-[mac-arm64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-macos-arm64.dmg
-[mac-x64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-macos-x64.dmg
-[win]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-windows-x64-arm64-setup.exe
-[checksums]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/SHA256SUMS.txt
+[release]: https://github.com/kar1hsu/s3-manager/releases/tag/v0.3.1
+[mac-arm64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.1/s3-manager-0.3.1-macos-arm64.dmg
+[mac-x64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.1/s3-manager-0.3.1-macos-x64.dmg
+[win]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.1/s3-manager-0.3.1-windows-x64-arm64-setup.exe
+[checksums]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.1/SHA256SUMS.txt
 [presigned]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html

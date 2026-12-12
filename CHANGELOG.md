@@ -1,11 +1,18 @@
 # 更新日志
 
-## 0.3.1 · 2026-12-12（未发布）
+## [0.3.1] · 2026-12-12
+
+### 新增与改进
 
 - 侧栏新增深色语言菜单，提供「跟随系统」「简体中文」和「English」，用对勾标出当前选择。可即时切换界面、日期和提示语言，重启后保留偏好。
 - 重新设计应用图标，用白云和橙色文件夹替换上传箭头。同步更新侧栏、Windows 图标和 macOS Dock 图标，包含最高 1024 像素的 Retina 资源。
 - Access Key ID 和 Secret Access Key 默认遮蔽，可分别点击眼睛查看或隐藏。切换连接或窗口失焦时自动隐藏。
 - 连接设置支持拖动、上下移动和按名称排序。保存后，顶部配置选择器同步更新，重启后保留顺序。
+
+### 安装与升级
+
+- macOS 提供 Apple 芯片和 Intel 版 DMG，使用 Apple 开发证书签名，未公证。Windows 使用一个未签名的双架构安装器，支持 x64 和 ARM64。
+- 退出旧版后更新应用，保留用户目录下的 `.s3-manager-config.json`。如果仍在使用旧文件名 `.aws-s3-manager-config.json`，请先备份，再将它复制到新路径。已有同名配置时请勿覆盖。
 
 ## [0.3.0] · 2026-12-10
 
@@ -33,5 +40,6 @@
 - 修复图片类型、签名预览、配置切换保护和保存失败后的状态处理。
 - 隔离 preload 和渲染进程，清理构建环境注入并添加安装产物检查。
 
+[0.3.1]: https://github.com/kar1hsu/s3-manager/releases/tag/v0.3.1
 [0.3.0]: https://github.com/kar1hsu/s3-manager/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kar1hsu/s3-manager/releases/tag/v0.2.0

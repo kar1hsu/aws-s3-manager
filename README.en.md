@@ -8,13 +8,13 @@
 
 ## Download and install
 
-**[0.3.0][release] is the latest public release.** The screenshot shows **0.3.1**, currently available [from source](#development). It adds an English interface, a language selector, connection sorting, credential visibility controls and a redesigned app icon.
+**[0.3.1][release] is available.** Switch between English and Simplified Chinese, reorder your connections and reveal saved credentials on demand. This release also includes a redesigned high-resolution app icon.
 
 | Platform | Installer |
 | --- | --- |
-| macOS 13 or later · Apple silicon | [s3-manager-0.3.0-macos-arm64.dmg][mac-arm64] |
-| macOS 13 or later · Intel | [s3-manager-0.3.0-macos-x64.dmg][mac-x64] |
-| Windows 10 / 11 · x64 or ARM64 | [s3-manager-0.3.0-windows-x64-arm64-setup.exe][win] |
+| macOS 13 or later · Apple silicon | [s3-manager-0.3.1-macos-arm64.dmg][mac-arm64] |
+| macOS 13 or later · Intel | [s3-manager-0.3.1-macos-x64.dmg][mac-x64] |
+| Windows 10 / 11 · x64 or ARM64 | [s3-manager-0.3.1-windows-x64-arm64-setup.exe][win] |
 
 [Release notes][release] · [SHA-256 checksums][checksums]
 
@@ -25,7 +25,7 @@ Verify the source and SHA-256 checksum before installing.
 
 ## Connect your first bucket
 
-1. Open **Connections** (连接设置 in 0.3.0). Enter the bucket name, region, Access Key ID and Secret Access Key.
+1. Open **Connections** (连接设置). Enter the bucket name, region, Access Key ID and Secret Access Key.
 2. Check the two optional URLs below. Click **Test connection** (测试连接), then **Save and open files** (保存并打开文件).
 3. Filter the current folder by filename, search the bucket by key prefix or click an image name to preview it. Drag files into the upload area to track progress and retry individual failures. **Uploading to an existing key overwrites the object.**
 
@@ -57,7 +57,9 @@ The default expiry is **15 minutes**. You can also choose 5 minutes, 1 hour, 24 
 | macOS | `~/.s3-manager-config.json` |
 | Windows | `%USERPROFILE%\.s3-manager-config.json` |
 
-**This file stores access keys in plaintext.** Keep it private and out of version control. Quit the app before upgrading and keep the file in place. The app does not automatically load or migrate files with the previous name. The language preference is stored separately on the device.
+**This file stores access keys in plaintext.** Keep it private and out of version control. The language preference is stored separately on the device.
+
+**Upgrading to 0.3.1** — Quit the app and keep your configuration file in place. If your home folder contains only the older `.aws-s3-manager-config.json`, back it up and copy it to `.s3-manager-config.json`. The app does not migrate the file automatically. If both files exist, keep the current one intact.
 
 ## Development
 
@@ -97,9 +99,9 @@ Packages go to `dist_electron/`. Mac builds use `/usr/bin/python3` from Xcode Co
 
 Keep credentials, environment files and signed URLs out of logs and source control. Never pass keys through `VUE_APP_*` variables. The desktop app uses renderer sandboxing and context isolation. The preload exposes configuration access and a read-only system language. To support storage services without CORS, the app uses `webSecurity: false` and restricts navigation, pop-ups and local protocol access. See the [testing notes in Chinese](README.md#验证) for the optional live Silo test.
 
-[release]: https://github.com/kar1hsu/s3-manager/releases/tag/v0.3.0
-[mac-arm64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-macos-arm64.dmg
-[mac-x64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-macos-x64.dmg
-[win]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/s3-manager-0.3.0-windows-x64-arm64-setup.exe
-[checksums]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.0/SHA256SUMS.txt
+[release]: https://github.com/kar1hsu/s3-manager/releases/tag/v0.3.1
+[mac-arm64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.1/s3-manager-0.3.1-macos-arm64.dmg
+[mac-x64]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.1/s3-manager-0.3.1-macos-x64.dmg
+[win]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.1/s3-manager-0.3.1-windows-x64-arm64-setup.exe
+[checksums]: https://github.com/kar1hsu/s3-manager/releases/download/v0.3.1/SHA256SUMS.txt
 [presigned]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html
