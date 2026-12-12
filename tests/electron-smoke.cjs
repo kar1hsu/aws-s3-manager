@@ -69,7 +69,7 @@ app.whenReady().then(async () => {
   }
   await win.loadURL('app://bundle/index.html#/')
   await win.webContents.insertCSS('*, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }')
-  await evaluate(async () => {
+  const renderedVersion = await evaluate(async () => {
     const waitFor = async test => {
       for (let count = 0; count < 100; count++) {
         if (test()) return
@@ -143,12 +143,14 @@ app.whenReady().then(async () => {
     assert(typeof window.require === 'undefined' && typeof window.process === 'undefined' && typeof window.Buffer === 'undefined', 'renderer Node globals must remain disabled')
     assert(JSON.stringify(Object.keys(window.electron)) === '["config"]', 'preload must expose only the configuration bridge')
     assert(!document.querySelector('.bucket-info'), 'redundant sidebar bucket information must be removed')
-    assert(root.version === '0.3.0' && document.querySelector('.sidebar-help .version').textContent.trim() === '0.3.0', 'release version must be 0.3.0 in both application state and sidebar')
+    assert(document.querySelector('.sidebar-help .version').textContent.trim() === root.version, 'sidebar and application versions differ')
     assert(find('FileList').allRows.length === 4, 'file list failed')
     const icon = document.querySelector('.app-icon')
     await waitFor(() => icon.complete)
     assert(icon.naturalWidth === 256, 'icon not loaded at expected size')
+    return root.version
   })
+  if (renderedVersion !== require('../package.json').version) throw new Error('Application version differs from package.json')
   await screenshot('01-files')
   await evaluate(async () => {
     const { find, assert, waitFor } = window.__smoke
